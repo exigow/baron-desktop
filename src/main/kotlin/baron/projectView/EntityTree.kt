@@ -5,13 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.KeyEvent
+import baron.actions.EntityActions
 import baron.actions.Shortcuts.COPY_KEYS
-import baron.actions.Shortcuts.FIND_USAGES_KEYS
 import baron.actions.Shortcuts.isCopy
 import baron.actions.Shortcuts.isFindUsages
 import baron.client.ClientTab
 import baron.language.Strings.Companion.LocalStrings
-import baron.product.ProductTab
 import baron.projectView.FileTree.treeRowText
 import baron.projectView.model.FileNode
 import baron.projectView.model.TreeItem
@@ -34,9 +33,8 @@ fun EntityTree(
     edited: Set<Any>,
     titleOf: (Any) -> String?,
     onOpen: (Set<Any>) -> Boolean,
-    onFindUsages: (List<Any>) -> Unit,
+    actions: EntityActions,
     onRollback: (List<Any>) -> Unit,
-    onShowStatistics: (List<Any>) -> Unit,
     modifier: Modifier = Modifier,
     onSelect: (Set<Any>) -> Unit = {},
     onPreviewKey: (KeyEvent) -> Boolean = { false },
@@ -53,18 +51,15 @@ fun EntityTree(
     fun names() =
         selected().map { (it.id as? ClientTab)?.let(titleOf) ?: treeRowText(it.item, strings, titleOf) }
 
-    fun usable() =
-        selected().mapNotNull { node ->
-            (node.item as? InvoiceLeaf)?.invoice?.clientData?.let { ClientTab(it.id) }
-                ?: node.id.takeIf { it is ClientTab || it is ProductTab }
-        }
-            .distinct()
-
-    fun measurable() =
-        selected().map { it.id }
-            .filter { it is ClientTab || it is ProductTab }
-            .takeIf { rows -> rows.all { it is ClientTab } || rows.all { it is ProductTab } }
-            .orEmpty()
+    fun entityActions(): EntityActions {
+        val rows = selected()
+        return actions.of(
+            usable = rows.map { node ->
+                (node.item as? InvoiceLeaf)?.invoice?.clientData?.let { ClientTab(it.id) } ?: node.id
+            },
+            measurable = rows.map { it.id }
+        )
+    }
 
     fun covered(nodes: List<FileNode>): List<Any> =
         nodes.flatMap {
@@ -85,7 +80,7 @@ fun EntityTree(
         modifier = modifier,
         onPreviewKey = {
             onPreviewKey(it) || when {
-                isFindUsages(it) -> run(usable(), onFindUsages)
+                isFindUsages(it) -> entityActions().findUsages()
                 isCopy(it) -> run(names()) { copied -> copyToClipboard(copied.joinToString("\n")) }
                 else -> false
             }
@@ -95,10 +90,8 @@ fun EntityTree(
         count = count,
         onSelect = onSelect
     ) { close ->
-        val rows = usable()
         val copied = names()
         val toRollBack = covered(nodes)
-        val shown = measurable()
         menu(close)
         selectableItem(
             false,
@@ -108,21 +101,17 @@ fun EntityTree(
             onClick = { close(); copyToClipboard(copied.joinToString("\n")) }) {
             Text(strings.message("tree.copy"))
         }
-        selectableItem(
-            false,
-            BaronIcons.FindUsages,
-            FIND_USAGES_KEYS,
-            enabled = rows.isNotEmpty(),
-            onClick = { close(); onFindUsages(rows) }) {
-            Text(strings.message("usages.find"))
-        }
-        selectableItem(
-            false,
-            BaronIcons.ShowStatistics,
-            enabled = shown.isNotEmpty(),
-            onClick = { close(); onShowStatistics(shown) }) {
-            Text(strings.message("statistics.show"))
-        }
+        entityActions().menuItems(strings)
+            .forEach { item ->
+                selectableItem(
+                    false,
+                    item.icon,
+                    item.keybinding,
+                    enabled = item.enabled,
+                    onClick = { close(); item.onClick() }) {
+                    Text(item.label)
+                }
+            }
         separator()
         selectableItem(
             false,

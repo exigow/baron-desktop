@@ -65,7 +65,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import baron.actions.Shortcuts.CONTEXT_ACTIONS_KEYS
-import baron.actions.Shortcuts.FIND_USAGES_KEYS
 import baron.actions.Shortcuts.GO_TO_REFERENCE_KEYS
 import baron.actions.Shortcuts.isContextActions
 import baron.actions.Shortcuts.isFindUsages
@@ -302,7 +301,6 @@ fun EditorTextField(
     }
 
     val goToReference = strings.message("reference.open")
-    val findUsages = strings.message("usages.find")
     val showContextActions = strings.message("intention.show")
     fun menuItems(): List<ContextMenuItem> {
         val at = menuAt ?: return emptyList()
@@ -327,13 +325,11 @@ fun EditorTextField(
             }
             .orEmpty()
         val references = (iconUnder(at) ?: linkUnder(at))?.let { link ->
-            listOfNotNull(
+            listOf(
                 ContextMenuDivider,
-                ShortcutMenuItem(null, GO_TO_REFERENCE_KEYS, goToReference, link.reference.open),
-                link.reference.findUsages?.let {
-                    ShortcutMenuItem(BaronIcons.FindUsages, FIND_USAGES_KEYS, findUsages, it)
-                }
-            )
+                ShortcutMenuItem(null, GO_TO_REFERENCE_KEYS, goToReference, link.reference.open)
+            ) + link.reference.actions?.menuItems(strings)
+                .orEmpty()
         }
             .orEmpty()
         return actions + references
@@ -459,9 +455,7 @@ fun EditorTextField(
     }
     val usageKeys = Modifier.onPreviewKeyEvent {
         if (!isFindUsages(it)) return@onPreviewKeyEvent false
-        val usages = linkAt(value.selection.end)?.reference?.findUsages ?: return@onPreviewKeyEvent false
-        usages()
-        true
+        linkAt(value.selection.end)?.reference?.actions?.findUsages() == true
     }
     val fixKeys = Modifier.onPreviewKeyEvent {
         if (!isContextActions(it)) return@onPreviewKeyEvent quickFixes.onKey(it, value, ::applyFix)

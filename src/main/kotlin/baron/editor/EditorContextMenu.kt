@@ -40,7 +40,9 @@ class EditorContextMenu : ContextMenuRepresentation {
                 val onClick = { close(); item.onClick() }
                 when (item) {
                     is ContextMenuDivider -> separator()
-                    is ShortcutMenuItem -> selectableItem(false, item.icon, item.keybinding, onClick = onClick) {
+                    is ShortcutMenuItem -> selectableItem(
+                        false, item.icon, item.keybinding, onClick = onClick, enabled = item.enabled
+                    ) {
                         Text(
                             item.label
                         )

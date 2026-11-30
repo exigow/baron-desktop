@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
+import baron.actions.EntityActions
 import baron.actions.Shortcuts.DUPLICATE_KEYS
 import baron.actions.Shortcuts.isDuplicate
 import baron.invoice.InvoiceRow
@@ -40,8 +41,7 @@ fun InvoiceTree(
     focusRequester: FocusRequester,
     edited: Set<Any>,
     onRollback: (List<Any>) -> Unit,
-    onFindUsages: (List<Any>) -> Unit,
-    onShowStatistics: (List<Any>) -> Unit,
+    actions: EntityActions,
     onNewInvoice: (date: String, proforma: Boolean) -> Unit,
     onDuplicateInvoice: (InvoiceRow) -> Unit,
     onCreateCollectiveInvoice: (ClosedRange<LocalDate>) -> Unit,
@@ -95,8 +95,7 @@ fun InvoiceTree(
             }?.takeIf { counts }
                 ?.toString()
         },
-        listState, treeState, deepFilter, focusRequester, edited, titleOf, onOpen, onFindUsages, onRollback,
-        onShowStatistics,
+        listState, treeState, deepFilter, focusRequester, edited, titleOf, onOpen, actions, onRollback,
         onSelect = { rows ->
             onSelect(
                 rows.filterIsInstance<Long>()

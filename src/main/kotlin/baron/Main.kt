@@ -53,6 +53,7 @@ import baron.Main.AUTO_SYNC_INTERVAL
 import baron.Main.FRAMES_UNTIL_LAID_OUT
 import baron.TabNames.tabKey
 import baron.TabNames.tabName
+import baron.actions.EntityActions
 import baron.actions.SendShortcut
 import baron.actions.Shortcuts.isRecentFiles
 import baron.actions.Shortcuts.isSave
@@ -923,8 +924,9 @@ fun App(
             .associateBy { it.number }
     }
 
+    val entityActions = EntityActions(::findUsages, ::showStatistics)
     fun reference(tab: Any) =
-        EditorReference({ tabs.open(listOf(tab)) }, { findUsages(listOf(tab)) })
+        EditorReference({ tabs.open(listOf(tab)) }, entityActions.of(listOf(tab)))
 
     fun clientLink(inv: InvoiceRow, name: String) =
         clientReference.resolve(inv, name, edits.client(inv.id))
@@ -1365,8 +1367,7 @@ fun App(
                                 edited = editedRows,
                                 errors = errorRows,
                                 onRollback = { confirmRollback(it, focus.tree) },
-                                onFindUsages = ::findUsages,
-                                onShowStatistics = ::showStatistics,
+                                actions = entityActions,
                                 onNewInvoice = { date, proforma -> createInvoice(date, proforma = proforma) },
                                 onDuplicateInvoice = ::duplicateInvoice,
                                 onCreateCollectiveInvoice = { period ->
@@ -1401,9 +1402,8 @@ fun App(
                                         tabs.open(opened)
                                         opened.isNotEmpty()
                                     },
-                                    onFindUsages = ::findUsages,
+                                    actions = entityActions,
                                     onRollback = { confirmRollback(it, focusRequester) },
-                                    onShowStatistics = ::showStatistics,
                                     errors = errorRows
                                 ) { close ->
                                     selectableItem(
