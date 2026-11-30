@@ -42,6 +42,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
@@ -65,6 +66,7 @@ import baron.language.Strings
 import baron.language.Strings.Companion.LocalStrings
 import baron.product.ProductIcon
 import baron.product.ProductTab
+import baron.projectView.FileTree.DOUBLE_CLICK_MILLIS
 import baron.projectView.FileTree.collapseAll
 import baron.projectView.FileTree.expandSelected
 import baron.projectView.model.FileNode
@@ -119,6 +121,7 @@ import org.jetbrains.jewel.ui.theme.treeStyle
 import kotlin.math.ceil
 
 object FileTree {
+    const val DOUBLE_CLICK_MILLIS: Long = 500
     private val FOLDER_NAMES: Map<Any, String> = mapOf(
         CalendarFolder to "calendar",
         ClientsFolder to "clients",
@@ -339,6 +342,36 @@ fun FileTree(
             }
         }
     }
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    val folders by rememberUpdatedState(remember(nodes) { folderRows(nodes).toSet() })
+    // important detail: Jewel misses double clicks on a row's padding and indent, so they are counted here instead
+    val openOnDoubleClick = Modifier.pointerInput(treeState, listState) {
+        awaitPointerEventScope {
+            var clicks = 0
+            var lastRow: Any? = null
+            var lastPress = 0L
+            while (true) {
+                val press = awaitPointerEvent(PointerEventPass.Final)
+                if (press.type != PointerEventType.Press || !press.buttons.isPrimaryPressed) continue
+                val change = press.changes.first()
+                val y = change.position.y.toInt()
+                val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { y in it.offset until it.offset + it.size }
+                    ?.key
+                val repeated = row != null && row == lastRow && change.uptimeMillis - lastPress <= DOUBLE_CLICK_MILLIS
+                clicks = if (repeated) clicks + 1 else 1
+                lastRow = row
+                lastPress = change.uptimeMillis
+                if (row != null && clicks % 2 == 0) {
+                    val wasOpen = row in treeState.openNodes
+                    do {
+                        val release = awaitPointerEvent(PointerEventPass.Final)
+                    } while (release.type != PointerEventType.Release)
+                    if (row in folders && (row in treeState.openNodes) == wasOpen) treeState.toggleNode(row)
+                    currentOnOpen(setOf(row))
+                }
+            }
+        }
+    }
     val content = @Composable {
         SpeedSearchArea(Modifier.fillMaxSize(), matcherBuilder = ::searchMatcher) {
             val matcher = speedSearchState.currentMatcher
@@ -380,6 +413,7 @@ fun FileTree(
                                 .fillMaxHeight()
                                 .onPlaced { treeLayout.coordinates = it }
                                 .then(keepSelectionOnRightClick)
+                                .then(openOnDoubleClick)
                                 .onPreviewKeyEvent(onPreviewKey)
                                 .focusRequester(focusRequester)
                                 .onPreviewKeyEvent {
@@ -396,7 +430,6 @@ fun FileTree(
                                     false
                                 },
                             treeState = treeState,
-                            onElementDoubleClick = { onOpen(setOf(it.id)) },
                             style = treeStyle,
                             onSelectionChange = { selected ->
                                 if (rightClickFrom == null) onSelect(selected.map { it.id }
