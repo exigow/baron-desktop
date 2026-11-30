@@ -1,8 +1,19 @@
 package baron.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import com.intellij.platform.icons.AllIconDescriptors
+import com.intellij.platform.icons.IconDescriptor
+import com.intellij.platform.icons.design.circle
+import com.intellij.platform.icons.design.dp
+import com.intellij.platform.icons.design.rectangle
+import com.intellij.platform.icons.iconDescriptor
+import com.intellij.platform.icons.modifiers.IconModifier
+import com.intellij.platform.icons.modifiers.cutoutMargin
+import com.intellij.platform.icons.modifiers.margin
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.icon.PathIconKey
+import org.jetbrains.jewel.ui.icon.toIconsColor
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
 import org.jetbrains.jewel.ui.painter.PainterHint
 import org.jetbrains.jewel.ui.painter.hints.Stroke
@@ -10,6 +21,10 @@ import org.jetbrains.jewel.ui.theme.linkStyle
 
 object BaronIcons {
     val Invoice = AllIconsKeys.FileTypes.Any_type
+    val InvoiceFile = invoiceFile(proforma = false, frozen = false)
+    val InvoiceFileLocked = invoiceFile(proforma = false, frozen = true)
+    val ProformaFile = invoiceFile(proforma = true, frozen = false)
+    val ProformaFileLocked = invoiceFile(proforma = true, frozen = true)
     val Client = AllIconsKeys.General.User
     val Product = AllIconsKeys.FileTypes.Any_type
     val Folder = AllIconsKeys.Nodes.Folder
@@ -43,6 +58,25 @@ object BaronIcons {
     val Valid = AllIconsKeys.General.InspectionsOK
     val Information = AllIconsKeys.General.BalloonInformation
     val Error = AllIconsKeys.General.BalloonError
+    val EditedColor: Color
+        @Composable get() = JewelTheme.linkStyle.colors.content
     val Edited: PainterHint
-        @Composable get() = Stroke(JewelTheme.linkStyle.colors.content)
+        @Composable get() = Stroke(EditedColor)
+
+    private fun invoiceFile(proforma: Boolean, frozen: Boolean): IconDescriptor =
+        iconDescriptor {
+            icon(AllIconDescriptors.FileTypes.Any_type)
+            if (proforma) image(
+                "icons/proformaMark.svg",
+                BaronIcons::class.java.classLoader,
+                IconModifier.margin(left = 6.dp, top = 7.dp)
+            )
+            if (frozen) {
+                val hole = Color.Transparent.toIconsColor()
+                val gap = 0.5.dp
+                shape(hole, rectangle(6.dp, 5.dp), IconModifier.margin(left = 10.dp, top = 11.dp).cutoutMargin(gap))
+                shape(hole, circle(2.dp), IconModifier.margin(left = 11.dp, top = 8.dp).cutoutMargin(gap))
+                icon(AllIconDescriptors.Nodes.Locked)
+            }
+        }
 }
