@@ -5,9 +5,9 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
 plugins {
-    kotlin("jvm") version "2.4.10"
-    kotlin("plugin.compose") version "2.4.10"
-    kotlin("plugin.serialization") version "2.4.10"
+    kotlin("jvm") version "2.4.21"
+    kotlin("plugin.compose") version "2.4.21"
+    kotlin("plugin.serialization") version "2.4.21"
     id("org.jetbrains.compose") version "1.12.2"
     id("edu.sc.seis.launch4j") version "4.0.0"
     id("dev.detekt") version "2.0.0-alpha.6"
@@ -32,15 +32,15 @@ val testUiSandbox = testing.suites.register<JvmTestSuite>("testUiSandbox") {
 
 dependencies {
     implementation(compose.desktop.currentOs)
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-    implementation("org.xerial:sqlite-jdbc:3.53.4.0")
-    implementation("org.slf4j:slf4j-api:2.0.17")
-    runtimeOnly("ch.qos.logback:logback-classic:1.5.18")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("org.xerial:sqlite-jdbc:3.54.1.0")
+    implementation("org.slf4j:slf4j-api:2.0.20")
+    runtimeOnly("ch.qos.logback:logback-classic:1.6.8")
     implementation("com.github.javakeyring:java-keyring:1.0.4")
-    implementation("org.jetbrains.jewel:jewel-int-ui-standalone:0.42.0-263.7307.200")
-    implementation("com.jetbrains.intellij.platform:icons:263.7307.200")
+    implementation("org.jetbrains.jewel:jewel-int-ui-standalone:0.42.0-263.7307.353")
+    implementation("com.jetbrains.intellij.platform:icons:263.7307.353")
     implementation(platform("org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0"))
-    detektPlugins("io.nlopez.compose.rules:detekt:0.6.8")
+    detektPlugins("io.nlopez.compose.rules:detekt:0.6.9")
     testImplementation(kotlin("test"))
     "testUiSandboxImplementation"(kotlin("test-junit"))
     "testUiSandboxImplementation"(compose.desktop.uiTestJUnit4)
