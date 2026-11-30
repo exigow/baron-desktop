@@ -204,10 +204,11 @@ fun EditorTextField(
         }
     }
         .orEmpty()
+    val contextMenu = remember { EditorContextMenu() }
     var tooltip by remember { mutableStateOf<List<Warning>>(emptyList()) }
-    LaunchedEffect(hovered.map { it.row to it.range }, value.text) {
+    LaunchedEffect(hovered.map { it.row to it.range }, value.text, contextMenu.open) {
         tooltip = emptyList()
-        if (hovered.isEmpty()) return@LaunchedEffect
+        if (hovered.isEmpty() || contextMenu.open) return@LaunchedEffect
         delay(TOOLTIP_DELAY_MILLIS)
         tooltip = hovered
     }
@@ -216,9 +217,9 @@ fun EditorTextField(
     val underlined = listOfNotNull(hoverLink?.range)
     val hinted = (hoverIcon ?: hover?.let(::linkUnder))?.range.takeUnless { ctrl }
     var iconHint by remember { mutableStateOf<TextRange?>(null) }
-    LaunchedEffect(hinted, value.text) {
+    LaunchedEffect(hinted, value.text, contextMenu.open) {
         iconHint = null
-        if (hinted == null) return@LaunchedEffect
+        if (hinted == null || contextMenu.open) return@LaunchedEffect
         delay(TOOLTIP_DELAY_MILLIS)
         iconHint = hinted
     }
@@ -489,7 +490,7 @@ fun EditorTextField(
     )
     CompositionLocalProvider(
         LocalTextSelectionColors provides noHandles,
-        LocalContextMenuRepresentation provides EditorContextMenu
+        LocalContextMenuRepresentation provides contextMenu
     ) {
         ContextMenuDataProvider({ menuItems() }) {
             BasicTextField(

@@ -4,7 +4,11 @@ import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ContextMenuRepresentation
 import androidx.compose.foundation.ContextMenuState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.rememberCursorPositionProvider
 import baron.actions.menu.ShortcutMenuItem
 import org.jetbrains.jewel.ui.component.ContextMenuDivider
@@ -14,13 +18,20 @@ import org.jetbrains.jewel.ui.component.PopupMenu
 import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.separator
 
-object EditorContextMenu : ContextMenuRepresentation {
+class EditorContextMenu : ContextMenuRepresentation {
+    var open: Boolean by mutableStateOf(false)
+        private set
+
     @Composable
     override fun Representation(state: ContextMenuState, items: () -> List<ContextMenuItem>) {
         val status = state.status as? ContextMenuState.Status.Open ?: return
         val shown = remember(status) { visible(items()) }
         val close = { state.status = ContextMenuState.Status.Closed }
         if (shown.isEmpty()) return close()
+        DisposableEffect(Unit) {
+            open = true
+            onDispose { open = false }
+        }
         PopupMenu(
             onDismissRequest = { close(); true },
             popupPositionProvider = rememberCursorPositionProvider()
