@@ -8,4 +8,6 @@
 * `./gradlew testUiSandbox` - run the slow UI tests against the real inFakt sandbox. Requires INFAKT_SANDBOX_KEY.
 * `./gradlew dist` - create the `build/distributions/baron-<version>.zip` archive for both Linux and Windows.
 
-Update the version in `gradle.properties` accordingly before creating a distribution.
+## Releasing
+
+To publish a new release, update the version in `gradle.properties`, and push the change to master.

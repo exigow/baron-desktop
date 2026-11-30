@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+    paths: [gradle.properties]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - run: |
+          version=$(grep -Po '^version=\K.+' gradle.properties)
+          if gh release view "v$version" > /dev/null 2>&1; then exit 0; fi
+          ./gradlew dist
+          gh release create "v$version" "build/distributions/baron-$version.zip" \
+            --target "$GITHUB_SHA" --title "v$version" --generate-notes
