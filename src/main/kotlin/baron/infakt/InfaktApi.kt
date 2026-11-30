@@ -24,8 +24,8 @@ object InfaktApi {
         isLenient = true
         coerceInputValues = true
     }
+    const val NEWEST_FIRST = "&order=id%20desc"
     private const val PAGE_SIZE = 100
-    private const val NEWEST_FIRST = "&order=id%20desc"
 
     fun fetchInvoices(since: String?, onTotal: (Int) -> Unit = {}): Sequence<List<InfaktInvoice>> =
         fetchAll("invoices", updatedSince(since) + NEWEST_FIRST, InfaktInvoice.serializer(), onTotal)
@@ -67,11 +67,7 @@ object InfaktApi {
         if (status != HTTP_OK) throw apiError(status, body)
     }
 
-    private fun updatedSince(since: String?) =
-        since?.let { "q%5Bupdated_at_gteq%5D=" + URLEncoder.encode(it, Charsets.UTF_8) }
-            .orEmpty()
-
-    private fun <T> fetchAll(
+    fun <T> fetchAll(
         resource: String, query: String, serializer: KSerializer<T>, onTotal: (Int) -> Unit = {}
     ): Sequence<List<T>> =
         sequence {
@@ -84,6 +80,10 @@ object InfaktApi {
                 offset += PAGE_SIZE
             } while (page.size == PAGE_SIZE)
         }
+
+    private fun updatedSince(since: String?) =
+        since?.let { "q%5Bupdated_at_gteq%5D=" + URLEncoder.encode(it, Charsets.UTF_8) }
+            .orEmpty()
 
     private fun <T> fetchPage(
         resource: String, query: String, offset: Int, serializer: KSerializer<T>

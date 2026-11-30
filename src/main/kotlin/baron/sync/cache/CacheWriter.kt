@@ -27,6 +27,17 @@ class CacheWriter(private val db: Connection) {
         }
     }
 
+    fun delete(table: String, ids: Set<Long>) {
+        db.prepareStatement("DELETE FROM $table WHERE id = ?")
+            .use { stmt ->
+                for (id in ids) {
+                    stmt.setLong(1, id)
+                    stmt.addBatch()
+                }
+                stmt.executeBatch()
+            }
+    }
+
     private fun <T> upsert(table: String, entities: List<T>, serializer: KSerializer<T>, id: (T) -> Long) {
         val sql = """
             INSERT INTO $table (id, json, synced_at) VALUES (?, ?, datetime('now'))

@@ -145,6 +145,7 @@ import baron.sync.InvoiceCommit
 import baron.sync.Sync
 import baron.sync.SyncSavePrompt
 import baron.sync.SyncStatusBar
+import baron.sync.cache.RowIds
 import baron.sync.conflict.InvoiceConflict
 import baron.sync.error.SyncFailure.failure
 import baron.toolWindow.FocusTargets
@@ -687,6 +688,15 @@ fun App(
         saving = true
     }
     SideEffect { send.action = ::save }
+    SideEffect {
+        sync.unsent = {
+            RowIds(
+                invoices = edits.editedIds(),
+                products = productEdits.editedIds(),
+                clients = clientEdits.editedIds()
+            )
+        }
+    }
     fun conflicted(conflict: InvoiceConflict) {
         val number = edits.title(conflict.invoice, strings)
         val remote =

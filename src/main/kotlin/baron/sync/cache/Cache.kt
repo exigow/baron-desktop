@@ -26,6 +26,15 @@ class Cache private constructor(private val db: Connection) : AutoCloseable {
             rows(CLIENTS, InfaktClient.serializer(), ::clientRow)
         )
 
+    fun ids(table: String): Set<Long> =
+        db.createStatement()
+            .executeQuery("SELECT id FROM $table")
+            .use { rs ->
+                buildSet {
+                    while (rs.next()) add(rs.getLong(1))
+                }
+            }
+
     fun now(): String =
         db.createStatement()
             .executeQuery("SELECT datetime('now')")

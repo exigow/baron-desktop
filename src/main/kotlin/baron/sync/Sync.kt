@@ -20,6 +20,8 @@ import baron.notifications.Notifications
 import baron.sync.SyncCommit.commitToApi
 import baron.sync.cache.CacheContents
 import baron.sync.cache.CacheSync
+import baron.sync.cache.Reconcile
+import baron.sync.cache.RowIds
 import baron.sync.conflict.InvoiceConflict
 import baron.sync.error.SyncFailure.failure
 import kotlinx.coroutines.CoroutineScope
@@ -57,10 +59,12 @@ class Sync(
         private set
     var syncedAt by mutableStateOf<TimeMark?>(null)
         private set
+    var unsent: (() -> RowIds)? = null
     val failure get() = lastFailure.takeUnless { running }
     private var lastFailure by mutableStateOf<Throwable?>(null)
     private var pausedUntil: TimeMark? = null
     private var backoff = Duration.ZERO
+    private var keptDeleted = RowIds()
     private val cache = CacheSync(cacheFile)
 
     fun syncChanges() {
@@ -96,19 +100,33 @@ class Sync(
             cache.switchAccount(accountOf(key)) { previous?.let(::accountOf) }
         }, after = ::syncNow) {}
 
-    private fun sync(background: Boolean) =
+    private fun sync(background: Boolean) {
+        val forced = !background || keptDeleted != RowIds()
+        val reconcile = unsent?.let { Reconcile(it(), forced) { kept -> scope.launch { reportKept(kept) } } }
         run(
             { message("sync.failed") },
             {
                 cache.syncFromApi(
                     onPercent = { scope.launch { percent = it } },
-                    onProgress = { contents -> scope.launch { show(contents) } }
+                    onProgress = { contents -> scope.launch { show(contents) } },
+                    reconcile = reconcile
                 )
             },
             background = background,
             interruptible = true,
             done = ::synced
         )
+    }
+
+    private fun reportKept(deleted: RowIds) {
+        val new = deleted - keptDeleted
+        keptDeleted = deleted
+        val names = invoices.filter { it.id in new.invoices }.map { it.number } +
+            products.filter { it.id in new.products }.map { it.line.name } +
+            clients.filter { it.id in new.clients }.map { it.name }
+        if (names.isEmpty()) return
+        notifications.info({ message("sync.deleted.title") }) { prompts.syncDeleted(names.map { it.trim() }) }
+    }
 
     private fun synced(contents: CacheContents) {
         syncedAt = TimeSource.Monotonic.markNow()

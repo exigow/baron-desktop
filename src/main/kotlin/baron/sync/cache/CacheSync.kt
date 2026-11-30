@@ -3,19 +3,25 @@ package baron.sync.cache
 import baron.infakt.InfaktApi.fetchClients
 import baron.infakt.InfaktApi.fetchInvoices
 import baron.infakt.InfaktApi.fetchProducts
+import baron.infakt.InfaktIds.fetchClientIds
+import baron.infakt.InfaktIds.fetchInvoiceIds
+import baron.infakt.InfaktIds.fetchProductIds
 import baron.infakt.InfaktKeys.apiKey
 import baron.infakt.error.NoApiKeyError
 import baron.sync.SyncProgress
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
+import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 
 class CacheSync(
     private val file: Path
 ) {
-    fun syncFromApi(onPercent: (Int) -> Unit = {}, onProgress: (CacheContents) -> Unit = {}): CacheContents =
-        runCatching { fetchToCache(onPercent, onProgress) }.onFailure {
+    fun syncFromApi(
+        onPercent: (Int) -> Unit = {}, onProgress: (CacheContents) -> Unit = {}, reconcile: Reconcile? = null
+    ): CacheContents =
+        runCatching { fetchToCache(onPercent, onProgress, reconcile) }.onFailure {
             if (it is InterruptedException || Thread.currentThread().isInterrupted) {
                 LOG.info("Synchronization interrupted")
             } else if (it is NoApiKeyError) {
@@ -39,7 +45,9 @@ class CacheSync(
                 cache.meta.switchAccount(account)
             }
 
-    private fun fetchToCache(onPercent: (Int) -> Unit, onProgress: (CacheContents) -> Unit): CacheContents {
+    private fun fetchToCache(
+        onPercent: (Int) -> Unit, onProgress: (CacheContents) -> Unit, reconcile: Reconcile?
+    ): CacheContents {
         apiKey()
         return Cache.open(file)
             .use { cache ->
@@ -78,12 +86,41 @@ class CacheSync(
                 if (since == null) cache.writer.deleteSyncedBefore(importedAt)
                 cache.meta.setLastSync(startedAt)
                 cache.meta.setLastClientSync(startedAt)
+                if (since == null) cache.meta.setLastReconcile(startedAt) else reconcile(cache, reconcile, startedAt)
                 LOG.info("Synchronization finished, {} updates", invoices + products + clients)
                 cache.contents()
             }
     }
 
+    private fun reconcileDue(cache: Cache): Boolean {
+        val last = cache.meta.lastReconcile()
+            ?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() }
+        return last == null || last.plus(RECONCILE_INTERVAL) < OffsetDateTime.now()
+    }
+
+    private fun reconcile(cache: Cache, reconcile: Reconcile?, startedAt: String) {
+        if (reconcile == null || !(reconcile.forced || reconcileDue(cache))) return
+        runCatching {
+            val kept = deleteMissing(cache, reconcile.unsent) ?: return
+            reconcile.onKept(kept)
+            cache.meta.setLastReconcile(startedAt)
+        }.onFailure {
+            if (it is InterruptedException || Thread.currentThread().isInterrupted) throw it
+            LOG.warn("Deletions in inFakt not checked", it)
+        }
+    }
+
+    private fun deleteMissing(cache: Cache, unsent: RowIds): RowIds? {
+        val reconcile = CacheReconcile(cache)
+        val invoices = reconcile.deleteMissing(Cache.INVOICES, unsent.invoices, ::fetchInvoiceIds)
+        val products = reconcile.deleteMissing(Cache.PRODUCTS, unsent.products, ::fetchProductIds)
+        val clients = reconcile.deleteMissing(Cache.CLIENTS, unsent.clients, ::fetchClientIds)
+        return if (invoices == null || products == null || clients == null) null
+        else RowIds(invoices = invoices, products = products, clients = clients)
+    }
+
     companion object {
+        private val RECONCILE_INTERVAL = Duration.ofHours(1)
         private const val PERCENT = 100
         private val LOG = LoggerFactory.getLogger(CacheSync::class.java)
     }

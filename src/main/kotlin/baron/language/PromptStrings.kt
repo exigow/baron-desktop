@@ -18,6 +18,9 @@ class PromptStrings(
     fun sendDeleted(number: String) =
         strings.message("send.deleted", "number" to number)
 
+    fun syncDeleted(names: List<String>) =
+        strings.counted(names.size, "sync.deleted.one", "sync.deleted.many", "names" to names.joinToString(", "))
+
     fun sendUnresolvedClient(number: String) =
         strings.message("send.unresolved.client", "number" to number)
 
