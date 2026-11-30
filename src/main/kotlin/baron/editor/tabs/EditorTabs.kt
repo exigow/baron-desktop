@@ -74,6 +74,7 @@ class EditorTabs(
     companion object {
         val WHEEL_STEP = 39.dp
         val TAB_TITLE_WIDTH = 120.dp
+        val TAB_ICON = 16.dp
         val HIDDEN_TAB_DEADZONE = 10.dp
         val HIDDEN_TABS_BUTTON = 28.dp
         const val RECENT_TABS = 50

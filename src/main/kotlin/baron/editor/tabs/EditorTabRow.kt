@@ -3,8 +3,10 @@ package baron.editor.tabs
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import baron.editor.tabs.EditorTabs.Companion.HIDDEN_TABS_BUTTON
 import baron.editor.tabs.EditorTabs.Companion.HIDDEN_TAB_DEADZONE
+import baron.editor.tabs.EditorTabs.Companion.TAB_ICON
 import baron.editor.tabs.EditorTabs.Companion.TAB_TITLE_WIDTH
 import baron.editor.tabs.EditorTabs.Companion.WHEEL_STEP
 import kotlinx.coroutines.launch
@@ -89,7 +92,7 @@ fun EditorTabRow(
         TabData.Editor(
             selected = tab == active,
             content = { state ->
-                SimpleTabContent(state, icon = { icon(tab) }) {
+                SimpleTabContent(state, icon = { Box(Modifier.size(TAB_ICON)) { icon(tab) } }) {
                     Text(
                         title(tab),
                         Modifier.widthIn(max = TAB_TITLE_WIDTH)
