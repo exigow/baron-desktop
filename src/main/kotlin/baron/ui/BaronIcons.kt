@@ -12,7 +12,6 @@ import com.intellij.platform.icons.modifiers.IconModifier
 import com.intellij.platform.icons.modifiers.cutoutMargin
 import com.intellij.platform.icons.modifiers.margin
 import org.jetbrains.jewel.foundation.theme.JewelTheme
-import org.jetbrains.jewel.ui.icon.PathIconKey
 import org.jetbrains.jewel.ui.icon.toIconsColor
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
 import org.jetbrains.jewel.ui.painter.PainterHint
@@ -32,7 +31,7 @@ object BaronIcons {
     val Warning = AllIconsKeys.General.Warning
     val QuickFix = AllIconsKeys.Actions.IntentionBulb
     val ToolWindowUsages = AllIconsKeys.Toolwindows.ToolWindowFind
-    val ToolWindowStatistics = PathIconKey("icons/statistics.svg", BaronIcons::class.java)
+    val ToolWindowStatistics = AllIconsKeys.Toolwindows.ToolWindowProfiler
     val ToolWindowWarnings = AllIconsKeys.Toolwindows.ToolWindowProblemsEmpty
     val New = AllIconsKeys.General.Add
     val Copy = AllIconsKeys.Actions.Copy
