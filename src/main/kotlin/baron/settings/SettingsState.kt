@@ -1,0 +1,38 @@
+package baron.settings
+
+import baron.language.Language
+import baron.themes.ThemeChoice
+import baron.toolWindow.ToolWindow
+import baron.warnings.Severity
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class SettingsState(
+    val uiScale: Int = Settings.FULL_SCALE,
+    val theme: ThemeChoice = ThemeChoice.Dark,
+    val language: Language? = null,
+    val disabledWarnings: Set<String> = emptySet(),
+    val warningSeverities: Map<String, Severity> = emptyMap(),
+    val defaultQuantity: Double? = DEFAULT_QUANTITY,
+    val defaultPrice: Double? = DEFAULT_PRICE,
+    val defaultNotes: String = "",
+    val deepFilter: Set<ToolWindow> = setOf(
+        ToolWindow.Invoices,
+        ToolWindow.Clients,
+        ToolWindow.Products,
+        ToolWindow.Usages
+    ),
+    val hiddenCounts: Set<ToolWindow> = setOf(ToolWindow.Invoices),
+    val sortByCount: Set<ToolWindow> = setOf(ToolWindow.Clients, ToolWindow.Products),
+    val hiddenTreeActions: Set<String> = setOf(
+        "Clients:ExpandSelected",
+        "Clients:CollapseAll",
+        "Products:ExpandSelected",
+        "Products:CollapseAll"
+    )
+) {
+    companion object {
+        const val DEFAULT_QUANTITY = 0.5
+        const val DEFAULT_PRICE = 0.5
+    }
+}

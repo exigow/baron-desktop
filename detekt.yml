@@ -1,0 +1,23 @@
+complexity:
+  CyclomaticComplexMethod:
+    ignoreAnnotated:
+      - 'Composable'
+  LongMethod:
+    ignoreAnnotated:
+      - 'Composable'
+naming:
+  InvalidPackageDeclaration:
+    active: true
+  FunctionNaming:
+    ignoreAnnotated:
+      - 'Composable'
+style:
+  ClassOrdering:
+    active: true
+  ForbiddenComment:
+    comments:
+      - value: '^(?!\s*important detail: )[\s\S]*'
+        reason: 'Only comments starting with "important detail: " are allowed.'
+Compose:
+  CompositionLocalAllowlist:
+    allowedCompositionLocals: LocalStrings

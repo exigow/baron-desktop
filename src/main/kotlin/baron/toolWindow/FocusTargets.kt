@@ -1,0 +1,23 @@
+package baron.toolWindow
+
+import androidx.compose.ui.focus.FocusRequester
+
+class FocusTargets {
+    val tree = FocusRequester()
+    val clients = FocusRequester()
+    val products = FocusRequester()
+    val usages = FocusRequester()
+    val statistics = FocusRequester()
+    val warnings = FocusRequester()
+    val editor = FocusRequester()
+
+    fun of(window: ToolWindow) =
+        when (window) {
+            ToolWindow.Invoices -> tree
+            ToolWindow.Clients -> clients
+            ToolWindow.Products -> products
+            ToolWindow.Usages -> usages
+            ToolWindow.Statistics -> statistics
+            ToolWindow.Warnings -> warnings
+        }
+}

@@ -1,0 +1,210 @@
+[
+    {
+        "number": "1/10/2026",
+        "client": "HOTEL ZAMKOWY Sp. z o.o.",
+        "invoice_date": "2026-10-03",
+        "sale_date": "2026-10-03",
+        "payment_date": "2026-10-17",
+        "services": [
+            {
+                "name": "Polędwica wołowa",
+                "quantity": 6,
+                "unit": "kg",
+                "unit_net_price": 11900,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Łosoś norweski filet",
+                "quantity": 4.2,
+                "unit": "kg",
+                "unit_net_price": 7900,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Masło 82% 1 kg",
+                "quantity": 10,
+                "unit": "szt.",
+                "unit_net_price": 3490,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Śmietana 30% 1 l",
+                "quantity": 12,
+                "unit": "szt.",
+                "unit_net_price": 1240,
+                "tax_symbol": "5"
+            }
+        ]
+    },
+    {
+        "number": "2/10/2026",
+        "client": "Pizzeria NAPOLI Krzysztof Wojciechowski - wspólnik spółki cywilnej",
+        "invoice_date": "2026-10-09",
+        "sale_date": "2026-10-09",
+        "payment_date": "2026-10-23",
+        "services": [
+            {
+                "name": "Mąka do pizzy Tipo 00 25 kg",
+                "quantity": 4,
+                "unit": "opak.",
+                "unit_net_price": 8900,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Ser mozzarella 125 g",
+                "quantity": 120,
+                "unit": "szt.",
+                "unit_net_price": 320,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Pomidory krojone w puszce 2,5 kg",
+                "quantity": 6,
+                "unit": "opak.",
+                "unit_net_price": 1890,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Oliwa z oliwek extra virgin 1 l",
+                "quantity": 3,
+                "unit": "but.",
+                "unit_net_price": 4200,
+                "tax_symbol": "5"
+            }
+        ]
+    },
+    {
+        "number": "3/10/2026",
+        "client": "Bistro Smaczny Kąsek Paweł Jabłoński",
+        "invoice_date": "2026-10-16",
+        "sale_date": "2026-10-16",
+        "payment_date": "2026-10-30",
+        "services": [
+            {
+                "name": "Filet z piersi kurczaka",
+                "quantity": 15,
+                "unit": "kg",
+                "unit_net_price": 2290,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Ziemniaki młode",
+                "quantity": 40,
+                "unit": "kg",
+                "unit_net_price": 350,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Cebula czerwona",
+                "quantity": 10,
+                "unit": "kg",
+                "unit_net_price": 420,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Rękawiczki nitrylowe rozm. L x 100 szt.",
+                "quantity": 2,
+                "unit": "opak.",
+                "unit_net_price": 2490,
+                "tax_symbol": "23"
+            }
+        ]
+    },
+    {
+        "number": "4/10/2026",
+        "client": "BALTICA FOOD SERVICE BOGUSŁAWA KRÓL Sp.J.",
+        "invoice_date": "2026-10-23",
+        "sale_date": "2026-10-23",
+        "payment_date": "2026-11-06",
+        "services": [
+            {
+                "name": "Krewetki 16/20 obrane mrożone 1 kg",
+                "quantity": 10,
+                "unit": "opak.",
+                "unit_net_price": 6500,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Kalmary krążki panierowane",
+                "quantity": 8,
+                "unit": "opak",
+                "unit_net_price": 3200,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Filet z dorsza b/s mrożony",
+                "quantity": 12,
+                "unit": "kg",
+                "unit_net_price": 4590,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Cytryny",
+                "quantity": 5,
+                "unit": "kg",
+                "unit_net_price": 890,
+                "tax_symbol": "5"
+            }
+        ]
+    },
+    {
+        "number": "5/10/2026",
+        "client": "1. ZAJAZD POD DĘBEM Henryk Górski; 2. Henryk Górski wspólnik spółki cywilnej \"GÓRSKI I SYNOWIE\" S.C.",
+        "invoice_date": "2026-10-30",
+        "sale_date": "2026-10-30",
+        "payment_date": "2026-11-13",
+        "services": [
+            {
+                "name": "Golonka wieprzowa tylna",
+                "quantity": 20,
+                "unit": "kg",
+                "unit_net_price": 1690,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Kiełbasa biała surowa",
+                "quantity": 8,
+                "unit": "kg",
+                "unit_net_price": 2790,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Pieprz czarny mielony 500 g",
+                "quantity": 2,
+                "unit": "opak.",
+                "unit_net_price": 3800,
+                "tax_symbol": "8"
+            },
+            {
+                "name": "Folia spożywcza 30 cm x 300 m",
+                "quantity": 1,
+                "unit": "szt.",
+                "unit_net_price": 3900,
+                "tax_symbol": "23"
+            }
+        ]
+    },
+    {
+        "number": "1/11/2026",
+        "client": "PHU KORMORAN Marek Zawadzki",
+        "invoice_date": "2026-11-02",
+        "sale_date": "2026-11-02",
+        "payment_date": "2026-11-16",
+        "services": [
+            {
+                "name": "Schab wieprzowy b/k",
+                "quantity": 12.5,
+                "unit": "kg",
+                "unit_net_price": 2890,
+                "tax_symbol": "5"
+            },
+            {
+                "name": "Ziemniaki młode",
+                "quantity": 20,
+                "unit": "kg",
+                "unit_net_price": 350,
+                "tax_symbol": "5"
+            }
+        ]
+    }
+]

@@ -1,0 +1,11 @@
+# Baron Desktop
+
+## Quick Start
+
+* `./gradlew run` - run locally.
+* `./gradlew runSandbox` - run locally against the real inFakt sandbox. Requires INFAKT_SANDBOX_KEY.
+* `./gradlew test` - run the fast unit tests.
+* `./gradlew testUiSandbox` - run the slow UI tests against the real inFakt sandbox. Requires INFAKT_SANDBOX_KEY.
+* `./gradlew dist` - create the `build/distributions/baron-<version>.zip` archive for both Linux and Windows.
+
+Update the version in `gradle.properties` accordingly before creating a distribution.

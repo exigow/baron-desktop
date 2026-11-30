@@ -1,0 +1,601 @@
+[
+    {
+        "name": "Schab wieprzowy b/k",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Karkówka wieprzowa b/k",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Polędwica wołowa",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Łopatka wieprzowa",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Filet z piersi kurczaka",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Udko z kurczaka b/k",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Skrzydełka z kurczaka",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Boczek wędzony parzony",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mielone mięso wołowo-wieprzowe 60/40",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Wątróbka drobiowa",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Kaczka cała mrożona",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Golonka wieprzowa tylna",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Polędwiczki wieprzowe",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Rostbef wołowy",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Kiełbasa biała surowa",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Pierś z indyka",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Filet z dorsza b/s mrożony",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Łosoś norweski filet",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Krewetki 16/20 obrane mrożone 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Kalmary krążki panierowane",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Pstrąg tęczowy patroszony",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Śledź matjas filet",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Halibut porcje",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mule w muszlach 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Masło 82% 1 kg",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Śmietana 30% 1 l",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ser mozzarella 125 g",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ser parmezan kawałek",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ser feta 900 g",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Jogurt naturalny 2 kg",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mleko 3,2% 1 l x 12 szt.",
+        "unit": "krt",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ser twarogowy półtłusty",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mascarpone 500 g",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ziemniaki młode",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Cebula czerwona",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Pomidory malinowe",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ogórek szklarniowy",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Papryka czerwona",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Pieczarki",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Rukola 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Sałata lodowa",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Cytryny",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Limonki",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mango",
+        "unit": "szt.",
+        "unit_net_price": 0,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Truskawki mrożone 2,5 kg",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Marchew obrana",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Czosnek obrany 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Szczypiorek pęczek",
+        "unit": "szt",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mikro groszek 50 g",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Bułka do hamburgera 80 g x 24 szt.",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Chleb tostowy 500 g",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Bagietka francuska 250 g",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ciabatta mrożona 120 g x 30 szt.",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Tortilla pszenna 25 cm x 18 szt.",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Croissant maślany mrożony 70 g x 60 szt.",
+        "unit": "krt",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mąka pszenna typ 450 1 kg",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mąka do pizzy Tipo 00 25 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ryż basmati 5 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Makaron spaghetti 3 kg",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Kasza gryczana prażona 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Cukier biały 1 kg",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Sól morska gruba 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Olej rzepakowy 5 l",
+        "unit": "but.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Oliwa z oliwek extra virgin 1 l",
+        "unit": "but.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ocet balsamiczny 500 ml",
+        "unit": "but.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Pomidory krojone w puszce 2,5 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Passata pomidorowa 680 g",
+        "unit": "but.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Ciecierzyca w puszce 400 g",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Koncentrat pomidorowy 30% 900 g",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Bulion drobiowy w proszku 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Majonez kielecki 700 ml",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Musztarda sarepska 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Sos sojowy 1 l",
+        "unit": "but.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Mleko kokosowe 400 ml",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Orzechy włoskie łuskane 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Miód wielokwiatowy 1,2 kg",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "5"
+    },
+    {
+        "name": "Pieprz czarny mielony 500 g",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "8"
+    },
+    {
+        "name": "Papryka słodka wędzona 500 g",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "8"
+    },
+    {
+        "name": "Liść laurowy",
+        "unit": "opak.",
+        "unit_net_price": 0,
+        "tax_symbol": "8"
+    },
+    {
+        "name": "Oregano suszone 200 g",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "8"
+    },
+    {
+        "name": "Kmin rzymski mielony",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "8"
+    },
+    {
+        "name": "Gałka muszkatołowa mielona 50 g",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "8"
+    },
+    {
+        "name": "Cynamon mielony",
+        "unit": "opak",
+        "unit_net_price": 0,
+        "tax_symbol": "8"
+    },
+    {
+        "name": "Curry 500 g",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "8"
+    },
+    {
+        "name": "Czekolada gorzka 70% 1 kg",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Cukierki krówki",
+        "unit": "kg",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Wafle tortowe",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Rękawiczki nitrylowe rozm. L x 100 szt.",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Folia spożywcza 30 cm x 300 m",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Folia aluminiowa 45 cm",
+        "unit": "szt",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Papier do pieczenia 40 x 60 cm x 500 szt.",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Pojemnik jednorazowy 500 ml z pokrywką x 50 szt.",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Serwetki papierowe białe 33 x 33 cm",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Płyn do mycia naczyń 5 l",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Ręcznik papierowy w roli",
+        "unit": "szt.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Słomki papierowe x 250 szt.",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Worki do Vacuum 20 x 30 cm",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Worki do vacum 30 x 40 cm",
+        "unit": "opak",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "Patyczki do szaszłyków 20 cm x 100 szt.",
+        "unit": "opak.",
+        "unit_net_price": 50,
+        "tax_symbol": "23"
+    },
+    {
+        "name": "x c",
+        "unit_net_price": 1200,
+        "tax_symbol": "8"
+    }
+]

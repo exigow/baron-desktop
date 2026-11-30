@@ -1,0 +1,22 @@
+package baron.usages
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+class UsageTabs {
+    var opened by mutableStateOf(emptyList<List<Any>>())
+        private set
+    var active by mutableStateOf<List<Any>?>(null)
+
+    fun find(targets: List<Any>) {
+        if (targets !in opened) opened = opened + listOf(targets)
+        active = targets
+    }
+
+    fun close(targets: List<Any>) {
+        val at = opened.indexOf(targets)
+        opened = opened - listOf(targets).toSet()
+        if (active == targets) active = opened.getOrNull(at) ?: opened.lastOrNull()
+    }
+}

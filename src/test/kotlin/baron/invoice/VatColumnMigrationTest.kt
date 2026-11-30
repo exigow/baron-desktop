@@ -1,0 +1,36 @@
+package baron.invoice
+
+import baron.edits.Edit
+import baron.invoice.InvoiceText.detailsText
+import baron.invoice.VatColumnMigration.migrated
+import baron.invoice.service.ServiceLine
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class VatColumnMigrationTest {
+    private val invoice = InvoiceRow.draft(7, "2026-11-28")
+        .copy(services = listOf(ServiceLine("Schab", 3.0, "kg", 2890, 0, "5")))
+    private val fields = detailsText(invoice).split('\n')
+        .take(InvoiceText.FIELD_LINES)
+        .joinToString("\n")
+
+    @Test
+    fun `adds the VAT column to an edit stored before the column existed`() {
+        val old = Edit("$fields\nSchab\t4\tkg\t28.90\nDowóz\t1\t\t50.00\n", "$fields\nSchab\t3\tkg\t28.90\n")
+        val edit = migrated(old, invoice)
+        assertEquals("$fields\nSchab\t4\tkg\t28.90\t5\nDowóz\t1\t\t50.00\t\n", edit.text)
+        assertEquals(detailsText(invoice), edit.base)
+    }
+
+    @Test
+    fun `keeps an edit that has the VAT column`() {
+        val edit = Edit("$fields\nSchab\t4\tkg\t28.90\t8\n", detailsText(invoice))
+        assertEquals(edit, migrated(edit, invoice))
+    }
+
+    @Test
+    fun `keeps the base of an invoice changed in inFakt meanwhile`() {
+        val base = "$fields\nSchab\t1\tkg\t28.90\n"
+        assertEquals(base, migrated(Edit("$fields\nSchab\t4\tkg\t28.90\n", base), invoice).base)
+    }
+}
