@@ -13,6 +13,7 @@ import java.util.zip.GZIPInputStream
 
 object InfaktHttp {
     private val API_URL = System.getenv("BARON_INFAKT_URL") ?: "https://api.infakt.pl/api/v3"
+    private val REQUEST_TIMEOUT = Duration.ofSeconds(60)
     private val http: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10))
         .build()
@@ -45,6 +46,7 @@ object InfaktHttp {
         val request = builder
             .header("X-inFakt-ApiKey", key)
             .header("Accept-Encoding", "gzip")
+            .timeout(REQUEST_TIMEOUT)
             .build()
         val response = http.send(request, HttpResponse.BodyHandlers.ofInputStream())
         val gzipped = response.headers()

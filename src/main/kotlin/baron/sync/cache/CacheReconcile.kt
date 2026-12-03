@@ -5,10 +5,19 @@ import org.slf4j.LoggerFactory
 class CacheReconcile(
     private val cache: Cache
 ) {
-    fun deleteMissing(table: String, unsent: Set<Long>, remoteIds: () -> Set<Long>?): Set<Long>? {
-        val missing = missing(table, remoteIds)
-        // important detail: listed again, as a row can slip between the pages of a list that changes while it is read.
-        val deleted = if (missing.isNullOrEmpty()) missing else missing(table, remoteIds)?.intersect(missing)
+    fun deleteMissing(
+        table: String, unsent: Set<Long>, remoteCount: () -> Int, remoteIds: () -> Set<Long>?,
+        exists: (Long) -> Boolean
+    ): Set<Long>? {
+        val cached = cache.ids(table).size
+        val remote = remoteCount()
+        if (cached == remote) {
+            LOG.info("{} {} here and in inFakt, none deleted", cached, table)
+            return emptySet()
+        }
+        LOG.info("{} {} here and {} in inFakt, listing their ids", cached, table, remote)
+        // important detail: each is checked, as a row can slip between the pages of a list that changes while read.
+        val deleted = missing(table, remoteIds)?.filterNotTo(HashSet(), exists)
         return deleted?.let { delete(table, it, unsent) }
     }
 

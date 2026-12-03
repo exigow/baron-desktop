@@ -23,30 +23,32 @@ class CacheReconcileTest {
     }
 
     @Test
+    fun `lists nothing when inFakt has as many invoices`() {
+        assertEquals(emptySet(), reconciled(remoteCount = 3) { error("listed") })
+        assertEquals(setOf(1L, 2L, 3L), cached())
+    }
+
+    @Test
     fun `deletes nothing when the list of inFakt is incomplete`() {
         assertNull(reconciled { null })
         assertEquals(setOf(1L, 2L, 3L), cached())
     }
 
     @Test
-    fun `deletes nothing when the second list of inFakt is incomplete`() {
-        val lists = ArrayDeque(listOf(setOf(1L), null))
-        assertNull(reconciled { lists.removeFirst() })
-        assertEquals(setOf(1L, 2L, 3L), cached())
-    }
-
-    @Test
-    fun `deletes only the invoices missing from both lists`() {
-        val lists = ArrayDeque(listOf(setOf(1L), setOf(1L, 2L)))
-        assertEquals(emptySet(), reconciled { lists.removeFirst() })
+    fun `deletes only the unlisted invoices that inFakt no longer has`() {
+        assertEquals(emptySet(), reconciled(exists = { it == 2L }) { setOf(1L) })
         assertEquals(setOf(1L, 2L), cached())
     }
 
-    private fun reconciled(unsent: Set<Long> = emptySet(), remoteIds: () -> Set<Long>?): Set<Long>? =
+    private fun reconciled(
+        unsent: Set<Long> = emptySet(), remoteCount: Int = 0, exists: (Long) -> Boolean = { false },
+        remoteIds: () -> Set<Long>?
+    ): Set<Long>? =
         Cache.open(file)
             .use { cache ->
                 cache.writer.upsert(listOf(invoice(1), invoice(2), invoice(3)))
-                CacheReconcile(cache).deleteMissing(Cache.INVOICES, unsent, remoteIds)
+                CacheReconcile(cache)
+                    .deleteMissing(Cache.INVOICES, unsent, { remoteCount }, remoteIds, exists)
             }
 
     private fun cached(): Set<Long> =

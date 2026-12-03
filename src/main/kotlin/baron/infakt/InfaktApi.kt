@@ -13,10 +13,12 @@ import baron.infakt.model.InfaktProduct
 import baron.infakt.model.InfaktProductRequest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import org.slf4j.LoggerFactory
 import java.net.HttpURLConnection.HTTP_CREATED
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_OK
 import java.net.URLEncoder
+import kotlin.time.TimeSource
 
 object InfaktApi {
     val JSON = Json {
@@ -26,9 +28,10 @@ object InfaktApi {
     }
     const val NEWEST_FIRST = "&order=id%20desc"
     private const val PAGE_SIZE = 100
+    private val LOG = LoggerFactory.getLogger(InfaktApi::class.java)
 
     fun fetchInvoices(since: String?, onTotal: (Int) -> Unit = {}): Sequence<List<InfaktInvoice>> =
-        fetchAll("invoices", updatedSince(since) + NEWEST_FIRST, InfaktInvoice.serializer(), onTotal)
+        fetchAll("invoices", updatedSince(since) + NEWEST_FIRST, InfaktInvoice.serializer(), onTotal = onTotal)
 
     fun fetchInvoice(id: Long): InfaktInvoice? {
         val (status, body) = apiGet("invoices/$id.json")
@@ -68,17 +71,23 @@ object InfaktApi {
     }
 
     fun <T> fetchAll(
-        resource: String, query: String, serializer: KSerializer<T>, onTotal: (Int) -> Unit = {}
+        resource: String, query: String, serializer: KSerializer<T>, pageSize: Int = PAGE_SIZE,
+        onTotal: (Int) -> Unit = {}
     ): Sequence<List<T>> =
         sequence {
             var offset = 0
             do {
-                val fetched = fetchPage(resource, query, offset, serializer)
+                val started = TimeSource.Monotonic.markNow()
+                val fetched = fetchPage(resource, query, offset, pageSize, serializer)
                 onTotal(fetched.metainfo.totalCount)
                 val page = fetched.entities
+                LOG.info(
+                    "Fetched {} {} from {} of {} in {} ms", page.size, resource, offset, fetched.metainfo.totalCount,
+                    started.elapsedNow().inWholeMilliseconds
+                )
                 yield(page)
-                offset += PAGE_SIZE
-            } while (page.size == PAGE_SIZE)
+                offset += pageSize
+            } while (page.size == pageSize)
         }
 
     private fun updatedSince(since: String?) =
@@ -86,9 +95,10 @@ object InfaktApi {
             .orEmpty()
 
     private fun <T> fetchPage(
-        resource: String, query: String, offset: Int, serializer: KSerializer<T>
+        resource: String, query: String, offset: Int, pageSize: Int, serializer: KSerializer<T>
     ): InfaktPage<T> {
-        val (status, body) = apiGet("$resource.json?$query&limit=$PAGE_SIZE&offset=$offset")
+        // important detail: limit is capped at 100 by inFakt, per_page is not.
+        val (status, body) = apiGet("$resource.json?$query&per_page=$pageSize&page=${offset / pageSize + 1}")
         if (status != HTTP_OK) throw apiError(status, body)
         return JSON.decodeFromString(InfaktPage.serializer(serializer), body)
     }

@@ -65,6 +65,7 @@ class Sync(
     private var pausedUntil: TimeMark? = null
     private var backoff = Duration.ZERO
     private var keptDeleted = RowIds()
+    private var checkingDeletions = false
     private val cache = CacheSync(cacheFile)
 
     fun syncChanges() {
@@ -108,12 +109,24 @@ class Sync(
             {
                 cache.syncFromApi(
                     onPercent = { scope.launch { percent = it } },
-                    onProgress = { contents -> scope.launch { show(contents) } },
-                    reconcile = reconcile
+                    onProgress = { contents -> scope.launch { show(contents) } }
                 )
             },
             background = background,
             interruptible = true,
+            after = {
+                if (reconcile != null && !checkingDeletions) {
+                    checkingDeletions = true
+                    scope.launch {
+                        val result =
+                            runCatching { runInterruptible(Dispatchers.IO) { cache.checkDeletions(reconcile) } }
+                        ensureActive()
+                        checkingDeletions = false
+                        result.onSuccess { it?.let(::show) }
+                            .onFailure(::pause)
+                    }
+                }
+            },
             done = ::synced
         )
     }
