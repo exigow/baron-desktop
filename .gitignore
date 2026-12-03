@@ -3,3 +3,4 @@
 build/
 .kotlin/
 NOTES.md
+local.properties

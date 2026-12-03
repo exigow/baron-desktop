@@ -13,6 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      BARON_KEYSTORE_BASE64: ${{ secrets.BARON_KEYSTORE_BASE64 }}
+      BARON_KEYSTORE_PASSWORD: ${{ secrets.BARON_KEYSTORE_PASSWORD }}
+      BARON_KEY_ALIAS: ${{ secrets.BARON_KEY_ALIAS }}
+      BARON_KEY_PASSWORD: ${{ secrets.BARON_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
 
@@ -24,6 +28,11 @@ jobs:
       - run: |
           version=$(grep -Po '^version=\K.+' gradle.properties)
           if gh release view "v$version" > /dev/null 2>&1; then exit 0; fi
-          ./gradlew dist
-          gh release create "v$version" "build/distributions/baron-$version.zip" \
+          if [ -n "$BARON_KEYSTORE_BASE64" ]; then
+            export BARON_KEYSTORE="$RUNNER_TEMP/baron.jks"
+            echo "$BARON_KEYSTORE_BASE64" | base64 -d > "$BARON_KEYSTORE"
+          fi
+          ./gradlew dist :android:assembleRelease
+          cp android/build/outputs/apk/release/android-release.apk "baron-$version.apk"
+          gh release create "v$version" "desktop/build/distributions/baron-$version.zip" "baron-$version.apk" \
             --target "$GITHUB_SHA" --title "v$version" --generate-notes
