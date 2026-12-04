@@ -1,5 +1,6 @@
 package baron
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
@@ -8,6 +9,7 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.KeyInjectionScope
@@ -217,6 +219,18 @@ abstract class BaseUiTest {
     protected fun ComposeUiTest.jumpToEnd() =
         key(focused()) { withKeyDown(Key.CtrlLeft) { pressKey(Key.MoveEnd) } }
 
+    protected fun ComposeUiTest.copyRow() {
+        hit(Key.MoveHome)
+        key(focused()) { withKeyDown(Key.ShiftLeft) { pressKey(Key.MoveEnd) } }
+        key(focused()) { withKeyDown(Key.CtrlLeft) { pressKey(Key.C) } }
+    }
+
+    protected fun ComposeUiTest.pasteIntoNewRow() {
+        hit(Key.MoveEnd)
+        hit(Key.Enter)
+        key(focused()) { withKeyDown(Key.CtrlLeft) { pressKey(Key.V) } }
+    }
+
     protected fun ComposeUiTest.clearCell() {
         key(focused()) { withKeyDown(Key.ShiftLeft) { pressKey(Key.MoveEnd) } }
         hit(Key.Delete)
@@ -234,7 +248,25 @@ abstract class BaseUiTest {
     protected fun ComposeUiTest.newInvoice() {
         showToolWindow(ToolWindow.Invoices)
         click(onNodeWithTag("invoices.new"))
-        click(onNodeWithTag("dock.newInvoice"))
+        click(onNodeWithTag("dock.newInvoice", useUnmergedTree = true))
+    }
+
+    protected fun ComposeUiTest.newOrderInvoice() {
+        showToolWindow(ToolWindow.Invoices)
+        click(onNodeWithTag("invoices.new"))
+        click(onNodeWithTag("dock.newOrder", useUnmergedTree = true))
+        await(hasTestTag("order.client"))
+    }
+
+    protected fun ComposeUiTest.waitForOrderRow(product: String) =
+        await(hasText(product) and hasAnyAncestor(hasTestTag("order.rows")))
+
+    protected fun ComposeUiTest.checkProforma() =
+        click(onNodeWithTag("order.proforma"))
+
+    protected fun ComposeUiTest.createOrderInvoice() {
+        click(onNodeWithTag("prompt.confirm"))
+        await(hasTestTag("invoice.editor"))
     }
 
     protected fun changeNotesInSandbox(invoice: InfaktInvoice, notes: String) =
@@ -342,14 +374,16 @@ abstract class BaseUiTest {
             recording = Recording(file)
             setContent {
                 val scope = rememberCoroutineScope()
-                remember {
-                    AppState(
-                        cacheFile,
-                        CacheContents(emptyList(), emptyList(), emptyList()),
-                        settings,
-                        scope
-                    )
-                }.Content(onReset = {})
+                CompositionLocalProvider(LocalClipboard provides remember { MemoryClipboard() }) {
+                    remember {
+                        AppState(
+                            cacheFile,
+                            CacheContents(emptyList(), emptyList(), emptyList()),
+                            settings,
+                            scope
+                        )
+                    }.Content(onReset = {})
+                }
             }
             try {
                 recording.use {

@@ -57,6 +57,7 @@ import baron.actions.EntityActions
 import baron.actions.SendShortcut
 import baron.actions.Shortcuts.isRecentFiles
 import baron.actions.Shortcuts.isSave
+import baron.actions.menu.IconTitle
 import baron.actions.menu.MainMenu
 import baron.actions.menu.MenuEntry
 import baron.client.ClientDetails.clientText
@@ -96,6 +97,7 @@ import baron.invoice.InvoiceText.numberOf
 import baron.invoice.InvoiceText.quantity
 import baron.invoice.PaymentTerm
 import baron.invoice.VatColumnMigration.migrated
+import baron.invoice.completion.ColumnLookups
 import baron.invoice.price.PriceHistory
 import baron.invoice.service.ServiceLine
 import baron.invoice.service.VatRates
@@ -103,6 +105,9 @@ import baron.language.Strings.Companion.LocalStrings
 import baron.notifications.NotificationAction
 import baron.notifications.NotificationBalloons
 import baron.notifications.Notifications
+import baron.order.OrderInvoicePrompt
+import baron.order.OrderRow
+import baron.order.OrderRows
 import baron.product.ProductDetails.editedProduct
 import baron.product.ProductEdits
 import baron.product.ProductIcon
@@ -675,6 +680,7 @@ fun App(
     var saving by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<Confirmation?>(null) }
     var collectivePeriod by remember { mutableStateOf<ClosedRange<LocalDate>?>(null) }
+    var orderDate by remember { mutableStateOf<String?>(null) }
     var revealing by remember { mutableStateOf<Any?>(null) }
     var promptFrom by remember { mutableStateOf(focus.editor) }
     var defaultPrompt by remember { mutableStateOf(false) }
@@ -683,7 +689,7 @@ fun App(
     val edited = remember(invoices, editedIds) { invoices.filter { it.id in editedIds || it.id < 0 } }
     val canSave = sync.hasApiKey && !sync.running
     fun save() {
-        val prompting = confirming != null || collectivePeriod != null || apiKeyPrompt.open
+        val prompting = confirming != null || collectivePeriod != null || orderDate != null || apiKeyPrompt.open
         if (prompting) return
         if (!canSave || edited.isEmpty()) return
         saving = true
@@ -1034,6 +1040,29 @@ fun App(
         showInvoice(newInvoices.create { InvoiceRow.draft(it, date, kind = kind, notes = preferences.defaultNotes) })
     }
 
+    fun createOrderInvoice(
+        date: String,
+        client: ClientRow?,
+        typedClient: String,
+        proforma: Boolean,
+        rows: List<OrderRow>
+    ) {
+        val created = newInvoices.create {
+            InvoiceRow.draft(
+                it,
+                date,
+                client?.name?.trim() ?: typedClient,
+                if (proforma) InvoiceRow.PROFORMA else "vat",
+                paymentDate = PaymentTerm.dueDate(date, client),
+                clientData = client,
+                notes = preferences.defaultNotes
+            )
+        }
+        val lines = detailsText(created).split('\n')
+        edits.change(created, (lines.take(FIELD_LINES) + rows.map { it.text } + lines.last()).joinToString("\n"))
+        showInvoice(created)
+    }
+
     fun createClient() {
         val tab = ClientTab(newClients.create { ClientRow(it, "") }.id)
         tabs.open(listOf(tab))
@@ -1174,6 +1203,11 @@ fun App(
                         proforma = proforma
                     )
                 },
+                onNewOrderInvoice = {
+                    orderDate = LocalDate.now()
+                        .toString()
+                    promptFrom = focus.editor
+                },
                 onCreateCollectiveInvoice = {
                     LocalDate.now()
                         .let { collectivePeriod = it.withDayOfMonth(1)..it }; promptFrom = focus.editor
@@ -1279,8 +1313,24 @@ fun App(
                                 selectableItem(false, BaronIcons.Invoice, onClick = { create(proforma = false) }) {
                                     Text(strings.message("invoices.new"), Modifier.testTag("dock.newInvoice"))
                                 }
-                                selectableItem(false, BaronIcons.Invoice, onClick = { create(proforma = true) }) {
-                                    Text(strings.message("invoices.new.proforma"), Modifier.testTag("dock.newProforma"))
+                                selectableItem(false, onClick = { create(proforma = true) }) {
+                                    IconTitle(BaronIcons.ProformaFile) {
+                                        Text(
+                                            strings.message("invoices.new.proforma"),
+                                            Modifier.testTag("dock.newProforma")
+                                        )
+                                    }
+                                }
+                                separator()
+                                selectableItem(
+                                    false,
+                                    onClick = {
+                                        close()
+                                        orderDate = LocalDate.now()
+                                            .toString()
+                                        promptFrom = focus.tree
+                                    }) {
+                                    Text(strings.message("invoices.new.order"), Modifier.testTag("dock.newOrder"))
                                 }
                             }
                             DockSeparator()
@@ -1369,6 +1419,7 @@ fun App(
                                 onRollback = { confirmRollback(it, focus.tree) },
                                 actions = entityActions,
                                 onNewInvoice = { date, proforma -> createInvoice(date, proforma = proforma) },
+                                onNewOrderInvoice = { date -> orderDate = date; promptFrom = focus.tree },
                                 onDuplicateInvoice = ::duplicateInvoice,
                                 onCreateCollectiveInvoice = { period ->
                                     collectivePeriod = period; promptFrom = focus.tree
@@ -1561,6 +1612,35 @@ fun App(
                         createCollectiveInvoices(from, to, clients)
                     },
                     onCancel = { collectivePeriod = null; promptFrom.requestFocus() }
+                )
+            }
+            orderDate?.let { date ->
+                val rowsFor = remember(date, productLines, byClient, clientReference, defaultQuantity, defaultPrice) {
+                    { client: ClientRow? ->
+                        val history = PriceHistory.of(
+                            byClient[client?.id].orEmpty(),
+                            InvoiceRow.draft(0, date),
+                            LocalDate.parse(date),
+                            clientReference
+                        )
+                        OrderRows(
+                            productLines,
+                            history.forClient(client?.id),
+                            LocalDate.parse(date),
+                            defaultQuantity,
+                            defaultPrice
+                        )
+                    }
+                }
+                OrderInvoicePrompt(
+                    remember(invoices, knownClients) { ColumnLookups.clients(invoices, knownClients.values) },
+                    rowsFor,
+                    LocalDate.parse(date),
+                    onCreate = { client, typedClient, proforma, rows ->
+                        orderDate = null
+                        createOrderInvoice(date, client, typedClient, proforma = proforma, rows)
+                    },
+                    onCancel = { orderDate = null; promptFrom.requestFocus() }
                 )
             }
             if (warningsPrompt) {

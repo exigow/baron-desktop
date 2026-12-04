@@ -64,6 +64,7 @@ import baron.invoice.InvoiceEditing.endsRow
 import baron.invoice.InvoiceEditing.nextCell
 import baron.invoice.InvoiceEditing.padRow
 import baron.invoice.InvoiceEditing.prefilledRow
+import baron.invoice.InvoicePaste.pasted
 import baron.invoice.InvoiceEditing.withFieldSeparators
 import baron.invoice.InvoiceText.CLIENT_ROW
 import baron.invoice.InvoiceText.FIELD_LINES
@@ -410,14 +411,17 @@ fun InvoiceDetails(
         EditorTextField(
             value,
             { changed ->
-                if (typedChar(value, changed) && columnAt(
+                val pasted = pasted(value, changed)
+                if (pasted != null) {
+                    completion.close()
+                } else if (typedChar(value, changed) && columnAt(
                         changed.text,
                         changed.selection.end
                     ) in completedColumns
                 ) {
                     completion.open(cellAround(changed.text, changed.selection.end).start, explicit = false)
                 } else if (changed.text == value.text && changed.selection != value.selection) completion.close()
-                value = changed
+                value = pasted ?: changed
             },
             { layout },
             { layout = it },

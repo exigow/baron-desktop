@@ -1,7 +1,5 @@
 package baron.invoice
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +20,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import baron.invoice.CollectiveInvoicePrompt.CLIENTS_HEIGHT
-import baron.invoice.CollectiveInvoicePrompt.CLIENTS_MIN_HEIGHT
 import baron.invoice.CollectiveInvoicePrompt.CLIENT_ROW_HEIGHT
 import baron.invoice.CollectiveInvoicePrompt.date
 import baron.invoice.CollectiveInvoicePrompt.issued
@@ -34,27 +29,22 @@ import baron.invoice.InvoiceText.INVOICE_LINES
 import baron.invoice.InvoiceText.invoiceClientOf
 import baron.invoice.InvoiceText.serviceLines
 import baron.language.Strings.Companion.LocalStrings
-import baron.ui.Prompt
+import baron.ui.ListBox
+import baron.ui.Wizard
 import baron.util.PolishOrder
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Outline
 import org.jetbrains.jewel.ui.component.CheckboxRow
-import org.jetbrains.jewel.ui.component.InputFieldState
 import org.jetbrains.jewel.ui.component.Link
 import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.TextField
-import org.jetbrains.jewel.ui.component.VerticallyScrollableContainer
-import org.jetbrains.jewel.ui.theme.scrollbarStyle
-import org.jetbrains.jewel.ui.theme.textFieldStyle
 import java.time.LocalDate
 import java.time.YearMonth
 
 object CollectiveInvoicePrompt {
     val CLIENT_ROW_HEIGHT = 24.dp
     val CLIENTS_HEIGHT = CLIENT_ROW_HEIGHT * CLIENT_ROWS
-    val CLIENTS_MIN_HEIGHT = CLIENT_ROW_HEIGHT * LABEL_AND_MIN_CLIENT_ROWS
     private const val CLIENT_ROWS = 10
-    private const val LABEL_AND_MIN_CLIENT_ROWS = 3.5f
     private val DATES_ROW = INVOICE_LINES.indexOfFirst { InvoiceField.IssueDate in it }
     private val ISSUE_DATE_CELL = INVOICE_LINES[DATES_ROW].indexOf(InvoiceField.IssueDate)
 
@@ -126,22 +116,13 @@ fun CollectiveInvoicePrompt(
     }
     val checked = clients.map { it.key }
         .filter { it in selected }
-    val style = JewelTheme.textFieldStyle
-    val state = InputFieldState.of(enabled = true)
-    val background by style.colors.backgroundFor(state)
-    val border by style.colors.borderFor(state)
-    val shape = RoundedCornerShape(style.metrics.cornerSize)
-    Prompt(
+    Wizard(
         strings.message("collective.invoice.title"),
-        null,
-        strings.message("button.create"),
         checked.isNotEmpty(),
         { onCreate(from, to, checked) },
         onCancel,
-        modifier,
-        width = 540.dp,
-        flexibleMinHeight = CLIENTS_MIN_HEIGHT,
-        flexible = {
+        modifier = modifier,
+        result = {
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -167,38 +148,21 @@ fun CollectiveInvoicePrompt(
                 }
             }
             Spacer(Modifier.height(4.dp))
-            val scroll = rememberScrollState()
-            VerticallyScrollableContainer(
-                Modifier.fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .background(background, shape)
-                    .border(style.metrics.borderWidth, border, shape)
-                    .padding(style.metrics.borderWidth)
+            ListBox(
+                Modifier.weight(1f, fill = false)
                     .height(CLIENTS_HEIGHT)
-                    .testTag("collective.clients"),
-                scrollState = scroll
+                    .testTag("collective.clients")
             ) {
-                val scrollbar =
-                    if (scroll.canScrollForward || scroll.canScrollBackward) {
-                        JewelTheme.scrollbarStyle.scrollbarVisibility.trackThicknessExpanded
-                    } else {
-                        0.dp
-                    }
-                Column(
-                    Modifier.padding(end = scrollbar)
-                        .padding(vertical = 4.dp)
-                ) {
-                    clients.forEach { (client, count) ->
-                        CheckboxRow(
-                            checked = client in selected,
-                            onCheckedChange = { selected = if (it) selected + client else selected - client },
-                            modifier = Modifier.fillMaxWidth()
-                                .height(CLIENT_ROW_HEIGHT)
-                                .padding(horizontal = 8.dp)
-                        ) {
-                            Text(client, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(count.toString(), color = JewelTheme.globalColors.text.info)
-                        }
+                clients.forEach { (client, count) ->
+                    CheckboxRow(
+                        checked = client in selected,
+                        onCheckedChange = { selected = if (it) selected + client else selected - client },
+                        modifier = Modifier.fillMaxWidth()
+                            .height(CLIENT_ROW_HEIGHT)
+                            .padding(horizontal = 8.dp)
+                    ) {
+                        Text(client, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(count.toString(), color = JewelTheme.globalColors.text.info)
                     }
                 }
             }

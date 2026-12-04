@@ -30,6 +30,7 @@ fun AppMenuBar(
     canSaveAll: Boolean,
     onSaveAll: () -> Unit,
     onNewInvoice: (proforma: Boolean) -> Unit,
+    onNewOrderInvoice: () -> Unit,
     onCreateCollectiveInvoice: () -> Unit,
     onSetApiKey: () -> Unit,
     onSetWarnings: () -> Unit,
@@ -60,6 +61,10 @@ fun AppMenuBar(
             }
             selectableItem(selected = false, onClick = { close(); onNewInvoice(true) }) {
                 Text(strings.message("invoices.new.proforma"), Modifier.testTag("menu.newProforma"))
+            }
+            separator()
+            selectableItem(selected = false, onClick = { close(); onNewOrderInvoice() }) {
+                Text(strings.message("invoices.new.order"), Modifier.testTag("menu.newOrder"))
             }
             selectableItem(selected = false, onClick = { close(); onCreateCollectiveInvoice() }) {
                 Text(strings.message("collective.invoice.create"), Modifier.testTag("menu.collectiveInvoice"))

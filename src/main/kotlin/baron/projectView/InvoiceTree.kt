@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import baron.actions.EntityActions
+import baron.actions.menu.IconTitle
 import baron.actions.Shortcuts.DUPLICATE_KEYS
 import baron.actions.Shortcuts.isDuplicate
 import baron.invoice.InvoiceRow
@@ -43,6 +44,7 @@ fun InvoiceTree(
     onRollback: (List<Any>) -> Unit,
     actions: EntityActions,
     onNewInvoice: (date: String, proforma: Boolean) -> Unit,
+    onNewOrderInvoice: (date: String) -> Unit,
     onDuplicateInvoice: (InvoiceRow) -> Unit,
     onCreateCollectiveInvoice: (ClosedRange<LocalDate>) -> Unit,
     titleOf: (Any) -> String?,
@@ -113,13 +115,15 @@ fun InvoiceTree(
             false,
             BaronIcons.Invoice,
             onClick = { close(); onNewInvoice(date, false) }) { Text(strings.message("invoices.new")) }
-        selectableItem(
-            false,
-            BaronIcons.Invoice,
-            onClick = { close(); onNewInvoice(date, true) }) {
-            Text(strings.message("invoices.new.proforma"), Modifier.testTag("invoices.new.proforma"))
+        selectableItem(false, onClick = { close(); onNewInvoice(date, true) }) {
+            IconTitle(BaronIcons.ProformaFile) {
+                Text(strings.message("invoices.new.proforma"), Modifier.testTag("invoices.new.proforma"))
+            }
         }
         separator()
+        selectableItem(false, onClick = { close(); onNewOrderInvoice(date) }) {
+            Text(strings.message("invoices.new.order"), Modifier.testTag("invoices.new.order"))
+        }
         when (val folder = row?.let(items::get)) {
             is MonthFolder -> runCatching { YearMonth.parse(folder.month) }.getOrNull()
                 ?.takeIf { invoices.any { it.proforma && it.month == folder.month } }
@@ -137,8 +141,8 @@ fun InvoiceTree(
                     close()
                     onCreateCollectiveInvoice(period)
                 }) { Text(strings.message("collective.invoice.create")) }
-            separator()
         }
+        separator()
         duplicable()?.let { source ->
             selectableItem(
                 false,

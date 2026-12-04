@@ -60,6 +60,7 @@ fun Prompt(
     width: Dp = 420.dp,
     status: String? = null,
     flexibleMinHeight: Dp = 0.dp,
+    options: (@Composable () -> Unit)? = null,
     flexible: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
@@ -139,6 +140,7 @@ fun Prompt(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    options?.invoke()
                     Text(status.orEmpty(), Modifier.weight(1f), color = JewelTheme.globalColors.text.info)
                     DefaultButton(
                         onConfirm,
