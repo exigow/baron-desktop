@@ -9,7 +9,7 @@ import java.time.LocalDate
 import java.time.Period
 
 object UnchangedPriceWarning : WarningContributor<InvoiceContext> {
-    const val YEARS = 1
+    private const val YEARS = 1
 
     override fun label(strings: Strings) =
         strings.message("warning.unchanged.price.title")

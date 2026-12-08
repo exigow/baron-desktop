@@ -44,7 +44,6 @@ fun InvoiceTree(
     onRollback: (List<Any>) -> Unit,
     actions: EntityActions,
     onNewInvoice: (date: String, proforma: Boolean) -> Unit,
-    onNewOrderInvoice: (date: String) -> Unit,
     onDuplicateInvoice: (InvoiceRow) -> Unit,
     onCreateCollectiveInvoice: (ClosedRange<LocalDate>) -> Unit,
     titleOf: (Any) -> String?,
@@ -121,9 +120,6 @@ fun InvoiceTree(
             }
         }
         separator()
-        selectableItem(false, onClick = { close(); onNewOrderInvoice(date) }) {
-            Text(strings.message("invoices.new.order"), Modifier.testTag("invoices.new.order"))
-        }
         when (val folder = row?.let(items::get)) {
             is MonthFolder -> runCatching { YearMonth.parse(folder.month) }.getOrNull()
                 ?.takeIf { invoices.any { it.proforma && it.month == folder.month } }
@@ -141,8 +137,8 @@ fun InvoiceTree(
                     close()
                     onCreateCollectiveInvoice(period)
                 }) { Text(strings.message("collective.invoice.create")) }
+            separator()
         }
-        separator()
         duplicable()?.let { source ->
             selectableItem(
                 false,

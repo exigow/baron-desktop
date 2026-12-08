@@ -36,7 +36,7 @@ object ColumnLookups {
             (CLIENT_COLUMN to clients(invoices, clients))
     }
 
-    fun clients(invoices: List<InvoiceRow>, clients: Collection<ClientRow>): List<LookupElement> {
+    private fun clients(invoices: List<InvoiceRow>, clients: Collection<ClientRow>): List<LookupElement> {
         val invoiced = invoices.mapNotNull { it.clientData?.id }
             .groupingBy { it }
             .eachCount()

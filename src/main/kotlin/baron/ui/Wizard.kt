@@ -24,7 +24,6 @@ fun Wizard(
     modifier: Modifier = Modifier,
     initialFocus: FocusRequester? = null,
     status: String? = null,
-    options: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Prompt(
@@ -39,7 +38,6 @@ fun Wizard(
         WIDTH,
         status,
         MIN_RESULT_HEIGHT,
-        options,
         result,
         content
     )

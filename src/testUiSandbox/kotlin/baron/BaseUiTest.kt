@@ -251,24 +251,6 @@ abstract class BaseUiTest {
         click(onNodeWithTag("dock.newInvoice", useUnmergedTree = true))
     }
 
-    protected fun ComposeUiTest.newOrderInvoice() {
-        showToolWindow(ToolWindow.Invoices)
-        click(onNodeWithTag("invoices.new"))
-        click(onNodeWithTag("dock.newOrder", useUnmergedTree = true))
-        await(hasTestTag("order.client"))
-    }
-
-    protected fun ComposeUiTest.waitForOrderRow(product: String) =
-        await(hasText(product) and hasAnyAncestor(hasTestTag("order.rows")))
-
-    protected fun ComposeUiTest.checkProforma() =
-        click(onNodeWithTag("order.proforma"))
-
-    protected fun ComposeUiTest.createOrderInvoice() {
-        click(onNodeWithTag("prompt.confirm"))
-        await(hasTestTag("invoice.editor"))
-    }
-
     protected fun changeNotesInSandbox(invoice: InfaktInvoice, notes: String) =
         Sandbox.changeNotes(invoice.id, notes)
 
