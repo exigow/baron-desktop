@@ -47,7 +47,7 @@ fun InvoiceTree(
     onNewInvoice: (date: String, proforma: Boolean) -> Unit,
     onDuplicateInvoice: (InvoiceRow) -> Unit,
     onCreateCollectiveInvoice: (ClosedRange<LocalDate>) -> Unit,
-    onCreateShoppingList: (day: LocalDate, invoices: Set<Long>?) -> Unit,
+    onExportShoppingList: (day: LocalDate, invoices: Set<Long>?) -> Unit,
     titleOf: (Any) -> String?,
     modifier: Modifier = Modifier,
     errors: Set<Any> = emptySet()
@@ -157,7 +157,7 @@ fun InvoiceTree(
                 false,
                 onClick = {
                     close()
-                    onCreateShoppingList(day, picked)
+                    onExportShoppingList(day, picked)
                 }) { Text(strings.message("shopping.list.create")) }
         }
         if (collectivePeriod != null || shoppingDay != null) separator()

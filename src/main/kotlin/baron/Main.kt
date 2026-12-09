@@ -96,7 +96,8 @@ import baron.invoice.InvoiceText.money
 import baron.invoice.InvoiceText.numberOf
 import baron.invoice.InvoiceText.quantity
 import baron.invoice.PaymentTerm
-import baron.invoice.ShoppingListPrompt
+import baron.invoice.ShoppingList
+import baron.invoice.ShoppingListXlsx
 import baron.invoice.VatColumnMigration.migrated
 import baron.invoice.price.PriceHistory
 import baron.invoice.service.ServiceLine
@@ -167,7 +168,7 @@ import baron.usages.ServiceUsage.Companion.serviceUsages
 import baron.usages.UsageTabs
 import baron.usages.UsagesTree
 import baron.util.PolishOrder
-import baron.util.SystemClipboard.copyToClipboard
+import baron.util.SaveDialog
 import baron.warnings.Severity
 import baron.warnings.Warning
 import baron.warnings.WarningContributor
@@ -200,6 +201,7 @@ import java.io.PrintStream
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.io.path.writeBytes
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
@@ -680,7 +682,6 @@ fun App(
     var saving by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<Confirmation?>(null) }
     var collectivePeriod by remember { mutableStateOf<ClosedRange<LocalDate>?>(null) }
-    var shopping by remember { mutableStateOf<Pair<LocalDate, Set<Long>?>?>(null) }
     var revealing by remember { mutableStateOf<Any?>(null) }
     var promptFrom by remember { mutableStateOf(focus.editor) }
     var invoiceEditorPrompt by remember { mutableStateOf(false) }
@@ -689,7 +690,7 @@ fun App(
     val edited = remember(invoices, editedIds) { invoices.filter { it.id in editedIds || it.id < 0 } }
     val canSave = sync.hasApiKey && !sync.running
     fun save() {
-        val prompting = confirming != null || collectivePeriod != null || shopping != null || apiKeyPrompt.open
+        val prompting = confirming != null || collectivePeriod != null || apiKeyPrompt.open
         if (prompting) return
         if (!canSave || edited.isEmpty()) return
         saving = true
@@ -704,6 +705,23 @@ fun App(
             )
         }
     }
+    fun exportShoppingList(day: LocalDate, picked: Set<Long>?) {
+        val issued = invoices.filter { it.date == day.toString() }
+        val texts = issued.filter { picked == null || it.id in picked }
+            .map(edits::text)
+        val groups = ShoppingList.groups(texts, strings.message("shopping.list.no.shop"))
+        if (groups.isEmpty()) return notifications.info({ message("shopping.list.empty") })
+        val header = strings.message("shopping.list.header", "date" to day.format(ShoppingList.TITLE_DATE))
+        val partial = strings.message("shopping.list.partial", "count" to texts.size, "total" to issued.size)
+        val title = if (texts.size < issued.size) "$header $partial" else header
+        val file = SaveDialog.ask(strings.message("shopping.list.save.title"), ShoppingListXlsx.fileName(title))
+        focus.tree.requestFocus()
+        if (file == null) return
+        runCatching { file.writeBytes(ShoppingListXlsx.bytes(title, groups)) }.onFailure { failure ->
+            notifications.error({ message("shopping.list.save.failed") }) { failure.toString() }
+        }
+    }
+
     fun conflicted(conflict: InvoiceConflict) {
         val number = edits.title(conflict.invoice, strings)
         val remote =
@@ -1384,7 +1402,7 @@ fun App(
                                 onCreateCollectiveInvoice = { period ->
                                     collectivePeriod = period; promptFrom = focus.tree
                                 },
-                                onCreateShoppingList = { day, picked -> shopping = day to picked },
+                                onExportShoppingList = ::exportShoppingList,
                                 titleOf = ::titleOf
                             )
 
@@ -1573,23 +1591,6 @@ fun App(
                         createCollectiveInvoices(from, to, clients)
                     },
                     onCancel = { collectivePeriod = null; promptFrom.requestFocus() }
-                )
-            }
-            shopping?.let { (day, picked) ->
-                val issued = remember(invoices, day) { invoices.filter { it.date == day.toString() } }
-                fun answered() {
-                    shopping = null
-                    focus.tree.requestFocus()
-                }
-                ShoppingListPrompt(
-                    remember(issued, picked) {
-                        issued.filter { picked == null || it.id in picked }
-                            .map(edits::text)
-                    },
-                    day,
-                    issued.size,
-                    onSave = { copyToClipboard(it); answered() },
-                    onCancel = ::answered
                 )
             }
             if (warningsPrompt) {
