@@ -2,6 +2,7 @@ package baron.invoice.completion
 
 import baron.completion.CompletionResult
 import baron.invoice.InvoiceText.PRICE_COLUMN
+import baron.invoice.InvoiceText.SHOP_COLUMN
 import baron.invoice.InvoiceText.UNIT_COLUMN
 import baron.invoice.price.PriceHistory
 import baron.invoice.service.ServiceLine
@@ -15,7 +16,8 @@ interface CompletionContributor {
         private val BY_COLUMN = mapOf(
             0 to ProductContributor,
             UNIT_COLUMN to UnitContributor,
-            PRICE_COLUMN to PriceContributor
+            PRICE_COLUMN to PriceContributor,
+            SHOP_COLUMN to ShopContributor
         )
 
         fun forColumn(column: Int) =

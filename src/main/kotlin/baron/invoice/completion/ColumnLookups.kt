@@ -32,13 +32,16 @@ object ColumnLookups {
             }
         val rates = (saved[VAT_COLUMN].orEmpty() + VatRates.STANDARD.map { LookupElement(it) })
             .distinctBy { it.lookupString }
+        val lastUsed = invoices.sortedBy { it.date }
+            .flatMap { invoice -> invoice.services.map { it.shop to invoice.date } }
+            .toMap()
         val shops = lines.map { it.shop }
             .filterNot { it.isBlank() }
             .groupingBy { it }
             .eachCount()
             .entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy(PolishOrder) { it.key })
-            .map { LookupElement(it.key) }
+            .map { LookupElement(it.key, target = lastUsed[it.key]) }
         return saved + (VAT_COLUMN to rates) + (SHOP_COLUMN to shops) + (CLIENT_COLUMN to clients(invoices, clients))
     }
 
