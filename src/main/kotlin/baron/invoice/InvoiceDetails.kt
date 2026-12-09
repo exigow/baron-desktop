@@ -150,6 +150,10 @@ fun InvoiceDetails(
                 clientReference
             )
         }
+    val productVat = remember(products) {
+        products.filter { it.taxSymbol.isNotBlank() }
+            .associate { serviceKey(it.name) to it.taxSymbol.trim() }
+    }
     val style = editorTextStyle()
     val headerStyle = labelTextStyle()
     val measurer = rememberTextMeasurer()
@@ -359,8 +363,15 @@ fun InvoiceDetails(
                 drawText(title, topLeft = Offset(x, titleTop(HEADER_LINE, title)))
             }
         }
-        val transformation =
-            AlignedCells(fieldWidths, widths, inlays, defaultQuantity, defaultPrice, JewelTheme.globalColors.text.info)
+        val transformation = AlignedCells(
+            fieldWidths,
+            widths,
+            inlays,
+            defaultQuantity,
+            defaultPrice,
+            productVat,
+            JewelTheme.globalColors.text.info
+        )
         val closeCompletion = Modifier.onFocusChanged { if (!it.hasFocus) completion.close() }
         val rowKeys = Modifier.onPreviewKeyEvent {
             if (!isPlainKeyDown(it)) {

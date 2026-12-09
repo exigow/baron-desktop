@@ -11,6 +11,8 @@ import baron.invoice.InvoiceText.FIELD_LINES
 import baron.invoice.InvoiceText.GROSZE_PER_ZLOTY
 import baron.invoice.InvoiceText.PRICE_COLUMN
 import baron.invoice.InvoiceText.QUANTITY_COLUMN
+import baron.invoice.InvoiceText.VAT_COLUMN
+import baron.invoice.service.ServiceLine.Companion.serviceKey
 import kotlin.math.roundToLong
 
 data class AlignedCells(
@@ -19,6 +21,7 @@ data class AlignedCells(
     private val inlays: Set<Int> = emptySet(),
     private val defaultQuantity: Double? = null,
     private val defaultPrice: Long? = null,
+    private val productVat: Map<String, String> = emptyMap(),
     private val defaultColor: Color = Color.Unspecified
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
@@ -39,26 +42,27 @@ data class AlignedCells(
                 )
                 return@forEachIndexed
             }
-            line.split('\t')
-                .forEachIndexed { c, cell ->
-                    val pad = " ".repeat((widths.getOrElse(c) { 0 } - cell.length).coerceAtLeast(0))
-                    shown.put(if (isNumeric(c)) " $pad" else " ", start)
-                    val end = shown.putCell(cell, start, style = defaultStyle.takeIf { isDefault(c, cell) })
-                    if (!isNumeric(c)) shown.put(pad, end)
-                    if (end < original.length) shown.put(if (original[end] == '\t') " " else "\n", end)
-                    start = end + 1
-                }
+            val cells = line.split('\t')
+            cells.forEachIndexed { c, cell ->
+                val pad = " ".repeat((widths.getOrElse(c) { 0 } - cell.length).coerceAtLeast(0))
+                shown.put(if (isNumeric(c)) " $pad" else " ", start)
+                val end = shown.putCell(cell, start, style = defaultStyle.takeIf { isDefault(c, cell, cells.first()) })
+                if (!isNumeric(c)) shown.put(pad, end)
+                if (end < original.length) shown.put(if (original[end] == '\t') " " else "\n", end)
+                start = end + 1
+            }
         }
         return shown.transformed()
     }
 
-    private fun isDefault(column: Int, cell: String): Boolean {
+    private fun isDefault(column: Int, cell: String, service: String): Boolean {
         val number = cell.trim()
             .replace(',', '.')
-            .toDoubleOrNull() ?: return false
+            .toDoubleOrNull()
         return when (column) {
-            QUANTITY_COLUMN -> number == defaultQuantity
-            PRICE_COLUMN -> (number * GROSZE_PER_ZLOTY).roundToLong() == defaultPrice
+            QUANTITY_COLUMN -> number != null && number == defaultQuantity
+            PRICE_COLUMN -> number != null && (number * GROSZE_PER_ZLOTY).roundToLong() == defaultPrice
+            VAT_COLUMN -> cell.isNotBlank() && cell.trim() == productVat[serviceKey(service)]
             else -> false
         }
     }

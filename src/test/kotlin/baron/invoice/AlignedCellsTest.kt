@@ -41,4 +41,18 @@ class AlignedCellsTest {
         ).filter(AnnotatedString(rows)).text
         assertEquals(listOf("1", "0,01"), shown.spanStyles.map { shown.text.substring(it.start, it.end) })
     }
+
+    @Test
+    fun `colors only the vat of the product`() {
+        val rows = "1\n\t\t\nJan\n\t\t\t\t\n" +
+            "Mycie \t2\tszt\t5.00\t23\nmycie\t2\tszt\t5.00\t8\ninne\t2\tszt\t5.00\t23\n"
+        val shown = AlignedCells(
+            emptyList(),
+            emptyList(),
+            productVat = mapOf("mycie" to "23"),
+            defaultColor = Color.Gray
+        ).filter(AnnotatedString(rows)).text
+        assertEquals(listOf("23"), shown.spanStyles.map { shown.text.substring(it.start, it.end) })
+        assertEquals(shown.text.indexOf("23"), shown.spanStyles.single().start)
+    }
 }
