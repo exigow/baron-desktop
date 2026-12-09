@@ -27,6 +27,21 @@ class PasteUiTest : BaseUiTest() {
             onNodeWithTag("invoice.editor").assertTextContains("\n$SCHAB\n$SCHAB\n", substring = true)
         }
 
+    @Test
+    fun `pastes a shopping list as rows`() {
+        enablesSmartPaste()
+        tutorial {
+            enterApiKey()
+            waitForInvoice("1/11/2026")
+
+            newInvoice()
+            hit(Key.Tab)
+            paste("Schab 2kg\nziemniaki 5\nHomar 1 szt")
+            onNodeWithTag("invoice.editor")
+                .assertTextContains("\nSchab\t2\tkg\t\t\nziemniaki\t5\t\t\t\nHomar\t1\tszt.\t\t\n", substring = true)
+        }
+    }
+
     private companion object {
         const val PRODUCT = "Schab wieprzowy b/k"
         const val SCHAB = "$PRODUCT\t2\tkg\t28.90\t5"

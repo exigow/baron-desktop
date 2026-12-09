@@ -31,7 +31,8 @@ fun InvoiceEditorPrompt(
     price: String?,
     notes: String,
     shops: Boolean,
-    onSave: (quantity: Double?, price: Double?, notes: String, shops: Boolean) -> Unit,
+    smartPaste: Boolean,
+    onSave: (quantity: Double?, price: Double?, notes: String, shops: Boolean, smartPaste: Boolean) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -41,6 +42,7 @@ fun InvoiceEditorPrompt(
     var enteredPrice by remember { mutableStateOf(TextFieldValue(price.orEmpty())) }
     var enteredNotes by remember { mutableStateOf(TextFieldValue(notes)) }
     var shopsChecked by remember { mutableStateOf(shops) }
+    var smartPasteChecked by remember { mutableStateOf(smartPaste) }
     val field = remember { FocusRequester() }
     val style = editorTextStyle()
     fun positive(entered: TextFieldValue) =
@@ -62,7 +64,8 @@ fun InvoiceEditorPrompt(
                 positive(enteredPrice),
                 enteredNotes.text.trim()
                     .replace('\t', ' '),
-                shopsChecked
+                shopsChecked,
+                smartPasteChecked
             )
         },
         onCancel,
@@ -96,5 +99,11 @@ fun InvoiceEditorPrompt(
             onCheckedChange = { shopsChecked = it },
             modifier = Modifier.testTag("settings.editor.shops")
         ) { Text(strings.message("settings.editor.shops")) }
+        Spacer(Modifier.height(8.dp))
+        CheckboxRow(
+            checked = smartPasteChecked,
+            onCheckedChange = { smartPasteChecked = it },
+            modifier = Modifier.testTag("settings.editor.smart.paste")
+        ) { Text(strings.message("settings.editor.smart.paste")) }
     }
 }

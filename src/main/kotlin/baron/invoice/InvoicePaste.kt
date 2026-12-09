@@ -8,11 +8,12 @@ import baron.invoice.InvoiceText.FIELD_LINES
 import baron.invoice.InvoiceText.SERVICE_COLUMNS
 import baron.invoice.InvoiceText.SHOP_COLUMN
 import baron.invoice.InvoiceText.notesRow
+import baron.invoice.paste.SmartPaste
 
 object InvoicePaste {
     private val SEPARATORS = Regex("[\\t\\r\\n]+")
 
-    fun pasted(before: TextFieldValue, after: TextFieldValue): TextFieldValue? {
+    fun pasted(before: TextFieldValue, after: TextFieldValue, units: List<String> = emptyList()): TextFieldValue? {
         val start = before.selection.min
         val end = after.selection.end
         val head = before.text.take(start)
@@ -21,7 +22,7 @@ object InvoicePaste {
             ?.takeIf { it.startsWith(head) && it.endsWith(tail) }
             ?.substring(start, end)
             ?.takeIf { text -> text.any { it == '\t' || it == '\n' || it == '\r' } }
-        return inserted?.let { pastedCells(head, it, tail) }
+        return inserted?.let { pastedCells(head, it, tail, units) }
     }
 
     fun withRows(text: String, at: Int, rows: List<String>): TextFieldValue {
@@ -36,7 +37,7 @@ object InvoicePaste {
         )
     }
 
-    private fun pastedCells(head: String, inserted: String, tail: String): TextFieldValue {
+    private fun pastedCells(head: String, inserted: String, tail: String, units: List<String>): TextFieldValue {
         val base = head + tail
         val row = rowAt(base, head.length)
         val column = columnAt(base, head.length)
@@ -55,6 +56,7 @@ object InvoicePaste {
             }
 
             cells != null && '\n' !in inserted -> withCells(base, head.length, cells)
+            SmartPaste.enabled && '\t' !in inserted -> withRows(base, head.length, SmartPaste.rows(inserted, units))
             else -> withRows(base, head.length, rows.map(::fittedRow))
         }
     }

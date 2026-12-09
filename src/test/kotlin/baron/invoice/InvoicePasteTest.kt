@@ -5,6 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import baron.invoice.InvoiceEditing.fieldsIntact
 import baron.invoice.InvoicePaste.pasted
 import baron.invoice.InvoicePaste.withRows
+import baron.invoice.paste.SmartPaste
 import baron.invoice.service.Shops
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -22,6 +23,7 @@ class InvoicePasteTest {
     @AfterTest
     fun disableShops() {
         Shops.enabled = false
+        SmartPaste.enabled = false
     }
 
     @Test
@@ -66,6 +68,22 @@ class InvoicePasteTest {
         val inClient = paste(before, before.indexOf("Jan"), "a\tb\n").text
         assertEquals(before.replace("Jan", "a b Jan"), inClient)
         assertTrue(fieldsIntact(inNotes) && fieldsIntact(inClient))
+    }
+
+    @Test
+    fun `pastes a shopping list as rows and a single line as plain text`() {
+        SmartPaste.enabled = true
+        val before = invoice("$SCHAB\n$KURA")
+        val list = "Schab 2kg\nziemniaki 5\nHomar 1 szt\ncoś na obiad"
+        val rows = "Schab\t2\tkg\t\t\t\nziemniaki\t5\t\t\t\t\nHomar\t1\tszt.\t\t\t\ncoś na obiad\t\t\t\t\t"
+        assertEquals(invoice("$SCHAB\n$rows\n$KURA"), paste(before, before.indexOf(SCHAB) + 2, list).text)
+        SmartPaste.enabled = false
+        val plain = "Schab 2kg\t\t\t\t\t\nziemniaki 5\t\t\t\t\t\nHomar 1 szt\t\t\t\t\t\ncoś na obiad\t\t\t\t\t"
+        assertEquals(invoice("$SCHAB\n$plain\n$KURA"), paste(before, before.indexOf(SCHAB) + 2, list).text)
+        val typed = TextFieldValue(before, TextRange(before.indexOf(KURA)))
+        val line = "Homar 1 szt"
+        val after = TextFieldValue(before.replace(KURA, line + KURA), TextRange(typed.selection.end + line.length))
+        assertNull(pasted(typed, after))
     }
 
     @Test

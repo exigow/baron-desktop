@@ -425,7 +425,9 @@ fun InvoiceDetails(
         EditorTextField(
             value,
             { changed ->
-                val pasted = pasted(value, changed)
+                val units = completions[UNIT_COLUMN].orEmpty()
+                    .map { it.lookupString }
+                val pasted = pasted(value, changed, units)
                 if (pasted != null) {
                     completion.close()
                 } else if (typedChar(value, changed) && columnAt(

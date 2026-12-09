@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import baron.invoice.InvoiceText.GROSZE_PER_ZLOTY
+import baron.invoice.paste.SmartPaste
 import baron.invoice.service.Shops
 import baron.language.Language
 import baron.themes.ThemeChoice.Companion.currentTheme
@@ -32,6 +33,7 @@ class Settings(
     init {
         currentTheme = preferences.theme
         Shops.enabled = preferences.shops
+        SmartPaste.enabled = preferences.smartPaste
         if (!preferencesFile.path.exists()) preferencesFile.save(force = true)
     }
 
@@ -71,6 +73,7 @@ class Settings(
         preferences = preferencesFile.state
         currentTheme = preferences.theme
         Shops.enabled = preferences.shops
+        SmartPaste.enabled = preferences.smartPaste
     }
 
     companion object {

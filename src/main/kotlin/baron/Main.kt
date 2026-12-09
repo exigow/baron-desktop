@@ -1616,8 +1616,9 @@ fun App(
                     preferences.defaultQuantity?.let(::quantity),
                     settings.defaultPrice?.let(::money),
                     preferences.defaultNotes,
-                    preferences.shops,
-                    onSave = { quantity, price, notes, shops ->
+                    shops = preferences.shops,
+                    smartPaste = preferences.smartPaste,
+                    onSave = { quantity, price, notes, shops, smartPaste ->
                         settings.prefer {
                             it.copy(
                                 defaultQuantity = quantity,
@@ -1625,7 +1626,8 @@ fun App(
                                     (p * GROSZE_PER_ZLOTY).roundToLong().toDouble() / GROSZE_PER_ZLOTY
                                 },
                                 defaultNotes = notes,
-                                shops = shops
+                                shops = shops,
+                                smartPaste = smartPaste
                             )
                         }
                         answered()

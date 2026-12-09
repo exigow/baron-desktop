@@ -3,12 +3,14 @@ package baron
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.ComposeUiTest
@@ -47,6 +49,7 @@ import baron.sync.cache.CacheContents
 import baron.themes.ThemeChoice
 import baron.toolWindow.ToolWindow
 import baron.toolWindow.dock.DockSide
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -60,6 +63,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.TestName
 import org.slf4j.LoggerFactory
+import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -78,6 +82,7 @@ abstract class BaseUiTest {
     @get:Rule
     val testName = TestName()
     private val keys = MemoryKeyStore()
+    private val clipboard = MemoryClipboard()
     private val cacheFile get() = directory.resolve("infakt-cache.db")
     private lateinit var directory: Path
     private lateinit var settings: Settings
@@ -117,6 +122,10 @@ abstract class BaseUiTest {
     protected fun tutorial(test: ComposeUiTest.() -> Unit) {
         settings.prefer { it.copy(language = Language.Polish) }
         run(TUTORIAL_TIMEOUT, test)
+    }
+
+    protected fun enablesSmartPaste() {
+        settings.prefer { it.copy(smartPaste = true) }
     }
 
     protected fun createsClient(name: String) {
@@ -228,6 +237,12 @@ abstract class BaseUiTest {
     protected fun ComposeUiTest.pasteIntoNewRow() {
         hit(Key.MoveEnd)
         hit(Key.Enter)
+        key(focused()) { withKeyDown(Key.CtrlLeft) { pressKey(Key.V) } }
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    protected fun ComposeUiTest.paste(text: String) {
+        runBlocking { clipboard.setClipEntry(ClipEntry(StringSelection(text))) }
         key(focused()) { withKeyDown(Key.CtrlLeft) { pressKey(Key.V) } }
     }
 
@@ -356,7 +371,7 @@ abstract class BaseUiTest {
             recording = Recording(file)
             setContent {
                 val scope = rememberCoroutineScope()
-                CompositionLocalProvider(LocalClipboard provides remember { MemoryClipboard() }) {
+                CompositionLocalProvider(LocalClipboard provides clipboard) {
                     remember {
                         AppState(
                             cacheFile,
