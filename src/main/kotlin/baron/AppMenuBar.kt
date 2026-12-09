@@ -67,9 +67,11 @@ fun AppMenuBar(
             }
         }
         MenuBarItem(MenuEntry.Settings, menu) { close ->
-            selectableItem(selected = false, onClick = { close(); onSetInvoiceEditor() }) {
-                Text(strings.message("settings.editor.set"), Modifier.testTag("menu.invoiceEditor"))
-            }
+            selectableItem(
+                selected = false,
+                iconKey = BaronIcons.Settings,
+                onClick = { close(); onSetInvoiceEditor() }
+            ) { Text(strings.message("settings.editor.set"), Modifier.testTag("menu.invoiceEditor")) }
             submenu(submenu = {
                 UI_SCALES.forEach { percent ->
                     selectableItem(

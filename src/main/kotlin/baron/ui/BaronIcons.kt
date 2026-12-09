@@ -46,6 +46,7 @@ object BaronIcons {
     val CollapseAll = AllIconsKeys.Actions.Collapseall
     val Dropdown = AllIconsKeys.General.ChevronDown
     val Options = AllIconsKeys.General.GearPlain
+    val Settings = AllIconsKeys.General.Settings
     val More = AllIconsKeys.Actions.More
     val Checked = AllIconsKeys.Actions.Checked
     val Hide = AllIconsKeys.General.HideToolWindow
