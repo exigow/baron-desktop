@@ -47,24 +47,22 @@ class Completion : LookupSelection(LOOKUP_ROWS) {
 
     suspend fun compute(
         value: TextFieldValue,
-        matches: (text: String, caret: Int, explicit: Boolean) -> List<LookupElement>
+        matches: (text: String, caret: Int, explicit: Boolean) -> Offered
     ) {
         if (!isLive(value)) return
         val text = value.text
         val caret = value.selection.end
-        val at = cellAround(text, caret).start
         val explicit = explicit
-        val found = withContext(Dispatchers.Default) { matches(text, caret, explicit) }
-        computed = Offered(at, text.substring(at, caret), found)
+        computed = withContext(Dispatchers.Default) { matches(text, caret, explicit) }
     }
 
     fun onKey(
         event: KeyEvent,
         value: TextFieldValue,
         completable: Boolean,
-        matches: (text: String, caret: Int, explicit: Boolean) -> List<LookupElement>,
+        matches: (text: String, caret: Int, explicit: Boolean) -> Offered,
         onChange: (TextFieldValue) -> Unit,
-        complete: (element: LookupElement, wholeCell: Boolean) -> Unit
+        complete: (element: LookupElement) -> Unit
     ): Boolean =
         when {
             event.awtEventOrNull?.let { e -> e.id == KEY_TYPED && e.isControlDown && e.keyChar == ' ' } == true -> true
@@ -86,16 +84,17 @@ class Completion : LookupSelection(LOOKUP_ROWS) {
     private fun onLookupKey(
         event: KeyEvent,
         value: TextFieldValue,
-        matches: (text: String, caret: Int, explicit: Boolean) -> List<LookupElement>,
-        complete: (element: LookupElement, wholeCell: Boolean) -> Unit
+        matches: (text: String, caret: Int, explicit: Boolean) -> Offered,
+        complete: (element: LookupElement) -> Unit
     ): Boolean {
-        val at = cellAround(value.text, value.selection.end).start
+        val cell = cellAround(value.text, value.selection.end)
         val visible = shown(value)
-        val pending = isLive(value) && visible?.typed != value.text.substring(at, value.selection.end)
+        val pending = isLive(value) && visible?.typed != value.text.substring(cell.start, cell.end)
         val suggestions = visible?.suggestions.orEmpty()
         if (pending && event.key == Key.Escape && suggestions.isEmpty()) close()
         val accepting = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab
-        val current = if (pending && accepting) matches(value.text, value.selection.end, explicit) else suggestions
+        val current =
+            if (pending && accepting) matches(value.text, value.selection.end, explicit).suggestions else suggestions
         if (current.isEmpty()) return false
         val picked = current[selected.coerceIn(0, current.lastIndex)]
         return when (event.key) {
@@ -104,13 +103,8 @@ class Completion : LookupSelection(LOOKUP_ROWS) {
                 true
             }
 
-            Key.Enter, Key.NumPadEnter -> {
-                complete(picked, false)
-                true
-            }
-
-            Key.Tab -> {
-                complete(picked, true)
+            Key.Enter, Key.NumPadEnter, Key.Tab -> {
+                complete(picked)
                 true
             }
 

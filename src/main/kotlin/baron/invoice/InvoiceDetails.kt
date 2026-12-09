@@ -36,6 +36,7 @@ import baron.completion.Completion
 import baron.completion.CompletionFilter.completionMatches
 import baron.completion.CompletionResult
 import baron.completion.InsertionContext
+import baron.completion.Offered
 import baron.completion.lookup.CompletionLookup
 import baron.completion.lookup.CompletionLookup.LOOKUP_PADDING
 import baron.completion.lookup.LookupElement
@@ -226,9 +227,10 @@ fun InvoiceDetails(
     val completedColumns = if (readOnly) emptySet() else completions.keys + PRICE_COLUMN + NOTES_COLUMN
     val typed = value.text.substring(caretCell.start, value.selection.end)
     val completing = completion.isLive(value)
-    fun matches(text: String, caret: Int, explicit: Boolean): List<LookupElement> {
+    fun matches(text: String, caret: Int, explicit: Boolean): Offered {
         val cell = cellAround(text, caret)
-        val typed = text.substring(cell.start, caret)
+        val typed = text.substring(cell.start, cell.end)
+        val beforeCaret = text.substring(cell.start, caret)
         val cells = text.split('\n')[text.take(cell.start)
             .count { it == '\n' }].split('\t')
         val column = columnAt(text, caret)
@@ -243,16 +245,17 @@ fun InvoiceDetails(
             issueDateOf(text, inv)
         )
         val emptyNotes =
-            column == NOTES_COLUMN && defaultNotes.isNotEmpty() && text.substring(cell.start, cell.end)
-                .isBlank()
+            column == NOTES_COLUMN && defaultNotes.isNotEmpty() && typed.isBlank()
         val result =
             CompletionResult(if (emptyNotes) listOf(LookupElement(defaultNotes)) else completions[column].orEmpty())
         CompletionContributor.forColumn(column)
             ?.complete(context, result)
         val offered = result.elements.filterNot { column == SHOP_COLUMN && it.lookupString == typed.trim() }
-        return completionMatches(offered, typed)
-            .takeUnless { !explicit && it.singleOrNull()?.lookupString == typed }
+        val query = if (completionMatches(offered, typed).isEmpty()) beforeCaret else typed
+        val found = completionMatches(offered, query)
+            .takeUnless { !explicit && it.singleOrNull()?.lookupString == query }
             .orEmpty()
+        return Offered(cell.start, typed, query, found)
     }
 
     LaunchedEffect(
@@ -281,11 +284,10 @@ fun InvoiceDetails(
         else completion.close()
     }
 
-    fun complete(element: LookupElement, wholeCell: Boolean) {
+    fun complete(element: LookupElement) {
         val caretCell = cellAround(value.text, value.selection.end)
         val caretColumn = columnAt(value.text, value.selection.end)
-        val end = if (wholeCell) caretCell.end else value.selection.end
-        var text = value.text.replaceRange(caretCell.start, end, element.lookupString)
+        var text = value.text.replaceRange(caretCell.start, caretCell.end, element.lookupString)
         val product = products.firstOrNull { it.name.equals(element.lookupString.trim(), ignoreCase = true) }
             ?: history.forService(element.lookupString, null)
                 .firstOrNull()?.line
@@ -504,8 +506,8 @@ fun InvoiceDetails(
                                 .toInt()
                         )
                         CompletionLookup(
-                            offered, shown?.typed.orEmpty(), selectedSuggestion, completion.list, at, style, charWidth,
-                            onPick = { complete(it, wholeCell = false) }, onDismiss = completion::close
+                            offered, shown?.query.orEmpty(), selectedSuggestion, completion.list, at, style, charWidth,
+                            onPick = ::complete, onDismiss = completion::close
                         )
                     }
                 }
