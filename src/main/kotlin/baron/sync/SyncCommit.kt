@@ -30,6 +30,8 @@ import baron.invoice.InvoiceText.invoiceClientOf
 import baron.invoice.InvoiceText.notesOf
 import baron.invoice.InvoiceText.numberOf
 import baron.invoice.InvoiceText.serviceLines
+import baron.invoice.service.Shops
+import baron.invoice.service.Shops.sentText
 import baron.product.ProductRow
 import baron.sync.cache.Cache
 import baron.sync.conflict.InvoiceConflict
@@ -50,8 +52,10 @@ object SyncCommit {
         val requests = edited.mapValues { (inv, edit) ->
             invoiceRequest(inv, edit, clients, drafts.clients.keys)
         }
+        val remotes = edited.keys.filter { it.id >= 0 }
+            .associate { it.id to fetchInvoice(it.id) }
         val conflicts = edited.filterKeys { it.id >= 0 }
-            .mapNotNull { (inv, edit) -> conflict(inv, edit) }
+            .mapNotNull { (inv, edit) -> conflict(inv, edit, remotes[inv.id]) }
         val sent = LinkedHashMap<Long, InfaktInvoice>()
         val newClients = LinkedHashMap<Long, InfaktClient>()
         val newProducts = LinkedHashMap<Long, InfaktProduct>()
@@ -64,7 +68,11 @@ object SyncCommit {
                         .mapNotNull { drafts.product(it.name) }
                         .forEach { product -> newProducts.getOrPut(product.id) { create(product) } }
                     val resolved = if (client == null) request else request.copy(clientId = client.id)
-                    sent[inv.id] = send(inv, resolved, numberOf(edited.getValue(inv).text))
+                    val edit = edited.getValue(inv)
+                    val onlyShops = request.clientId == null && sentText(edit.text) == sentText(edit.base)
+                    val saved = remotes[inv.id]?.takeIf { onlyShops } ?: send(inv, resolved, numberOf(edit.text))
+                    Shops.keep(saved.id, edit.text)
+                    sent[inv.id] = saved
                 }
         }.exceptionOrNull()
         val fresh = conflicts.mapNotNull { it.remote } + sent.values
@@ -136,7 +144,7 @@ object SyncCommit {
             notes = value(InvoiceField.Notes),
             kind = inv.kind.takeIf { new },
             currency = inv.currency.takeIf { new },
-            services = services.takeIf { new || serviceLines(edit.text) != serviceLines(edit.base) }
+            services = services.takeIf { new || serviceLines(sentText(edit.text)) != serviceLines(sentText(edit.base)) }
         )
     }
 
@@ -170,11 +178,9 @@ object SyncCommit {
         return net + (net * (taxSymbol.toIntOrNull() ?: 0) / PERCENT).roundToLong()
     }
 
-    private fun conflict(inv: InvoiceRow, edit: Edit): InvoiceConflict? {
-        val remote = fetchInvoice(inv.id)
-        return if (remote != null && detailsText(invoiceRow(remote)) == edit.base) null
+    private fun conflict(inv: InvoiceRow, edit: Edit, remote: InfaktInvoice?): InvoiceConflict? =
+        if (remote != null && detailsText(invoiceRow(remote)) == edit.base) null
         else InvoiceConflict(inv, remote)
-    }
 
     private fun changedClient(inv: InvoiceRow, edit: Edit, clients: ClientReference, newClients: Set<Long>): Long? {
         val id = clients.resolve(inv, invoiceClientOf(edit.text), edit.client)

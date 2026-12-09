@@ -6,6 +6,7 @@ import baron.invoice.InvoiceRow
 import baron.invoice.InvoiceText.CLIENT_COLUMN
 import baron.invoice.InvoiceText.QUANTITY_COLUMN
 import baron.invoice.InvoiceText.SERVICE_COLUMNS
+import baron.invoice.InvoiceText.SHOP_COLUMN
 import baron.invoice.InvoiceText.VAT_COLUMN
 import baron.invoice.service.ServiceLine
 import baron.invoice.service.VatRates
@@ -32,8 +33,22 @@ object ColumnLookups {
             }
         val rates = (saved[VAT_COLUMN].orEmpty() + VatRates.STANDARD.map { LookupElement(it) })
             .distinctBy { it.lookupString }
+        val shops = lines.map { it.shop }
+            .filterNot { it.isBlank() }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy(PolishOrder) { it.key })
+            .map { LookupElement(it.key) }
         return saved + (QUANTITY_COLUMN to listOf(LookupElement("0.5"))) + (VAT_COLUMN to rates) +
-            (CLIENT_COLUMN to clients(invoices, clients))
+            (SHOP_COLUMN to shops) + (CLIENT_COLUMN to clients(invoices, clients))
+    }
+
+    fun withShops(lookups: Map<Int, List<LookupElement>>, typed: List<String>): Map<Int, List<LookupElement>> {
+        val saved = lookups[SHOP_COLUMN].orEmpty()
+        val known = saved.map { it.lookupString }
+            .toSet()
+        return lookups + (SHOP_COLUMN to saved + typed.filterNot { it in known }.map { LookupElement(it) })
     }
 
     private fun clients(invoices: List<InvoiceRow>, clients: Collection<ClientRow>): List<LookupElement> {

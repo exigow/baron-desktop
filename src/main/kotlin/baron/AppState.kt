@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.Density
 import baron.actions.SendShortcut
 import baron.actions.menu.MainMenu
 import baron.infakt.InfaktKeys.clearApiKey
+import baron.invoice.service.Shops
 import baron.language.Strings.Companion.LocalStrings
 import baron.notifications.Notifications
 import baron.settings.Settings
@@ -39,6 +40,7 @@ class AppState(
     fun erase() {
         settings.delete()
         Files.deleteIfExists(cacheFile)
+        Shops.erase()
         clearApiKey()
     }
 

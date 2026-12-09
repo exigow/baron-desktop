@@ -74,6 +74,7 @@ import baron.invoice.InvoiceText.NEW_ROW
 import baron.invoice.InvoiceText.NOTES_COLUMN
 import baron.invoice.InvoiceText.PRICE_COLUMN
 import baron.invoice.InvoiceText.SERVICE_COLUMNS
+import baron.invoice.InvoiceText.SHOP_COLUMN
 import baron.invoice.InvoiceText.UNIT_COLUMN
 import baron.invoice.InvoiceText.invoiceClientOf
 import baron.invoice.InvoiceText.issueDateOf
@@ -243,7 +244,8 @@ fun InvoiceDetails(
             CompletionResult(if (emptyNotes) listOf(LookupElement(defaultNotes)) else completions[column].orEmpty())
         CompletionContributor.forColumn(column)
             ?.complete(context, result)
-        return completionMatches(result.elements, typed)
+        val offered = result.elements.filterNot { column == SHOP_COLUMN && it.lookupString == typed.trim() }
+        return completionMatches(offered, typed)
             .takeUnless { !explicit && it.singleOrNull()?.lookupString == typed }
             .orEmpty()
     }

@@ -46,6 +46,7 @@ fun InvoiceTree(
     onNewInvoice: (date: String, proforma: Boolean) -> Unit,
     onDuplicateInvoice: (InvoiceRow) -> Unit,
     onCreateCollectiveInvoice: (ClosedRange<LocalDate>) -> Unit,
+    onCreateShoppingList: (day: LocalDate, invoices: Set<Long>?) -> Unit,
     titleOf: (Any) -> String?,
     modifier: Modifier = Modifier,
     errors: Set<Any> = emptySet()
@@ -120,7 +121,8 @@ fun InvoiceTree(
             }
         }
         separator()
-        when (val folder = row?.let(items::get)) {
+        val folder = row?.let(items::get)
+        val collectivePeriod = when (folder) {
             is MonthFolder -> runCatching { YearMonth.parse(folder.month) }.getOrNull()
                 ?.takeIf { invoices.any { it.proforma && it.month == folder.month } }
                 ?.let { it.atDay(1)..it.atEndOfMonth() }
@@ -130,15 +132,33 @@ fun InvoiceTree(
                 ?.let { it..it }
 
             else -> null
-        }?.let { period ->
+        }
+        collectivePeriod?.let { period ->
             selectableItem(
                 false,
                 onClick = {
                     close()
                     onCreateCollectiveInvoice(period)
                 }) { Text(strings.message("collective.invoice.create")) }
-            separator()
         }
+        val picked = treeState.selectedKeys.filterIsInstance<Long>()
+            .toSet()
+            .takeIf { it.size == treeState.selectedKeys.size }
+        val pickedDate = invoices.filter { it.id in picked.orEmpty() }
+            .map { it.date }
+            .distinct()
+            .singleOrNull()
+        val shoppingDay = ((folder as? DayFolder)?.date ?: pickedDate)
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        shoppingDay?.let { day ->
+            selectableItem(
+                false,
+                onClick = {
+                    close()
+                    onCreateShoppingList(day, picked)
+                }) { Text(strings.message("shopping.list.create")) }
+        }
+        if (collectivePeriod != null || shoppingDay != null) separator()
         duplicable()?.let { source ->
             selectableItem(
                 false,

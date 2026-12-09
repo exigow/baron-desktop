@@ -20,6 +20,7 @@ object InvoiceText {
     const val UNIT_COLUMN = 2
     const val PRICE_COLUMN = 3
     const val VAT_COLUMN = 4
+    const val SHOP_COLUMN = 5
     const val NUMBER_COLUMN = -1
     const val CLIENT_COLUMN = -5
     const val NOTES_COLUMN = -6

@@ -12,7 +12,8 @@ enum class ServiceColumn(
     Quantity(numeric = true),
     MeasureUnit(numeric = false, completed = true),
     UnitNet(numeric = true),
-    Vat(numeric = true, completed = true);
+    Vat(numeric = true, completed = true),
+    Shop(numeric = false, completed = true);
 
     fun title(strings: Strings) =
         when (this) {
@@ -21,6 +22,7 @@ enum class ServiceColumn(
             MeasureUnit -> strings.message("service.field.measure.unit")
             UnitNet -> strings.message("service.field.unit.net")
             Vat -> strings.message("service.field.vat")
+            Shop -> strings.message("service.field.shop")
         }
 
     fun text(line: ServiceLine) =
@@ -30,5 +32,6 @@ enum class ServiceColumn(
             MeasureUnit -> line.unit
             UnitNet -> money(line.unitNet)
             Vat -> line.taxSymbol
+            Shop -> line.shop
         }
 }

@@ -437,13 +437,18 @@ fun EditorTextField(
         }
         if (it.key != Key.MoveHome && it.key != Key.MoveEnd) return@onPreviewKeyEvent false
         val selection = value.selection
-        if (selection.collapsed) return@onPreviewKeyEvent false
+        if (selection.collapsed && it.key == Key.MoveHome) return@onPreviewKeyEvent false
         val lines = layout() ?: return@onPreviewKeyEvent false
         val shown = transformation.filter(AnnotatedString(value.text))
         if (lines.layoutInput.text.text != shown.text.text) return@onPreviewKeyEvent false
         val line = lines.getLineForOffset(shown.offsetMapping.originalToTransformed(selection.end))
         val edge = if (it.key == Key.MoveHome) lines.getLineStart(line) else lines.getLineEnd(line, visibleEnd = true)
-        val to = shown.offsetMapping.transformedToOriginal(edge)
+        val shownEnd = shown.offsetMapping.transformedToOriginal(edge)
+        // important detail: trailing empty cells are shown as spaces, which the visible end of a line leaves out.
+        val rowEnd = value.text.indexOf('\n', shownEnd)
+            .takeIf { at -> at >= 0 } ?: value.text.length
+        val emptyTail = it.key == Key.MoveEnd && (shownEnd until rowEnd).all { at -> value.text[at] == '\t' }
+        val to = if (emptyTail) rowEnd else shownEnd
         onValueChange(value.copy(selection = if (it.isShiftPressed) TextRange(selection.start, to) else TextRange(to)))
         true
     }

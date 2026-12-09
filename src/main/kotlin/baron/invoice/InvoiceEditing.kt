@@ -11,6 +11,7 @@ import baron.invoice.InvoiceText.INVOICE_LINES
 import baron.invoice.InvoiceText.PRICE_COLUMN
 import baron.invoice.InvoiceText.QUANTITY_COLUMN
 import baron.invoice.InvoiceText.SERVICE_COLUMNS
+import baron.invoice.InvoiceText.SHOP_COLUMN
 import baron.invoice.InvoiceText.UNIT_COLUMN
 import baron.invoice.InvoiceText.VAT_COLUMN
 import baron.invoice.InvoiceText.money
@@ -53,17 +54,8 @@ object InvoiceEditing {
         return TextFieldValue(text.replaceRange(at, at, "\t"), TextRange(at + 1))
     }
 
-    fun endsRow(text: String, at: Int): Boolean {
-        val column = columnAt(text, at)
-        if (column != PRICE_COLUMN) return column >= VAT_COLUMN
-        val lineStart = text.lastIndexOf('\n', at - 1) + 1
-        val lineEnd = text.indexOf('\n', at)
-            .takeIf { it >= 0 } ?: text.length
-        return text.substring(lineStart, lineEnd)
-            .split('\t')
-            .getOrNull(VAT_COLUMN)
-            ?.isNotBlank() == true
-    }
+    fun endsRow(text: String, at: Int): Boolean =
+        columnAt(text, at) >= SHOP_COLUMN
 
     fun padRow(text: String, row: Int, column: Int): String? {
         val lines = text.split('\n')
@@ -85,7 +77,7 @@ object InvoiceEditing {
     ): String {
         val cells = line.split('\t')
             .toMutableList()
-        while (cells.size < SERVICE_COLUMNS.size) cells += ""
+        while (cells.size < SHOP_COLUMN) cells += ""
         if (cells[QUANTITY_COLUMN].isBlank()) defaultQuantity?.let { cells[QUANTITY_COLUMN] = quantity(it) }
         val unit = past?.unit?.takeIf { it.isNotBlank() } ?: product.unit
         if (unit.isNotBlank()) cells[UNIT_COLUMN] = unit

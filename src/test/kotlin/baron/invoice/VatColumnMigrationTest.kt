@@ -18,14 +18,20 @@ class VatColumnMigrationTest {
     fun `adds the VAT column to an edit stored before the column existed`() {
         val old = Edit("$fields\nSchab\t4\tkg\t28.90\nDowóz\t1\t\t50.00\n", "$fields\nSchab\t3\tkg\t28.90\n")
         val edit = migrated(old, invoice)
-        assertEquals("$fields\nSchab\t4\tkg\t28.90\t5\nDowóz\t1\t\t50.00\t\n", edit.text)
+        assertEquals("$fields\nSchab\t4\tkg\t28.90\t5\t\nDowóz\t1\t\t50.00\t\t\n", edit.text)
         assertEquals(detailsText(invoice), edit.base)
     }
 
     @Test
-    fun `keeps an edit that has the VAT column`() {
-        val edit = Edit("$fields\nSchab\t4\tkg\t28.90\t8\n", detailsText(invoice))
+    fun `keeps an edit that has the VAT and shop columns`() {
+        val edit = Edit("$fields\nSchab\t4\tkg\t28.90\t8\tMięsny\n", detailsText(invoice))
         assertEquals(edit, migrated(edit, invoice))
+    }
+
+    @Test
+    fun `adds the shop column to an edit stored before the column existed`() {
+        val old = Edit("$fields\nSchab\t4\tkg\t28.90\t8\n", "$fields\nSchab\t3\tkg\t28.90\t5\n")
+        assertEquals(Edit("$fields\nSchab\t4\tkg\t28.90\t8\t\n", detailsText(invoice)), migrated(old, invoice))
     }
 
     @Test

@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import baron.invoice.InvoiceEdits
 import baron.invoice.InvoiceRow
 import baron.invoice.completion.ColumnLookups
 import baron.invoice.service.ServiceLine
+import baron.invoice.service.Shops
 import baron.language.Strings.Companion.LocalStrings
 import baron.product.ProductDetails
 import baron.product.ProductEdits
@@ -57,6 +59,7 @@ import baron.product.ProductRow
 import baron.product.ProductTab
 import baron.sync.error.SyncFailure.failure
 import baron.toolWindow.FocusTargets
+import baron.util.PolishOrder
 import baron.warnings.Warning
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Orientation
@@ -94,7 +97,17 @@ fun InvoiceEditor(
 ) {
     val strings = LocalStrings.current
     val byId = remember(invoices) { invoices.associateBy { it.id } }
-    val suggestions = remember(invoices, products, knownClients) { ColumnLookups.of(invoices, products, knownClients) }
+    val savedSuggestions =
+        remember(invoices, products, knownClients) { ColumnLookups.of(invoices, products, knownClients) }
+    val typedShops by remember(edits) {
+        derivedStateOf {
+            edits.all().values.flatMap { Shops.shopsOf(it.text).values.flatten() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .sortedWith(PolishOrder)
+        }
+    }
+    val suggestions = remember(savedSuggestions, typedShops) { ColumnLookups.withShops(savedSuggestions, typedShops) }
     val keys: Set<Any> =
         byId.keys + clients.keys.map(::ClientTab) + productRows.keys.map(::ProductTab)
     val opened = tabs.ids.filter { it in keys }

@@ -56,6 +56,14 @@ class SyncCommitTest {
         assertNull(request.number)
     }
 
+    @Test
+    fun `does not send the shop of a service`() {
+        val saved = invoice.copy(id = 7)
+        val base = "\n28.11.2026\t28.11.2026\t\nHotel\nSchab\t3\tkg\t28.90\t5\t\n"
+        val request = invoiceRequest(saved, Edit(base.replace("5\t\n", "5\tMięsny\n"), base), clients)
+        assertNull(request.services)
+    }
+
     private fun edit(client: String, id: Long, service: String = "Schab\t3\tkg\t28.90\t5") =
         Edit("\n28.11.2026\t28.11.2026\t\n$client\n$service\n", "", ClientBinding(id, client))
 }

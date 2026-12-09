@@ -96,6 +96,7 @@ import baron.invoice.InvoiceText.money
 import baron.invoice.InvoiceText.numberOf
 import baron.invoice.InvoiceText.quantity
 import baron.invoice.PaymentTerm
+import baron.invoice.ShoppingListPrompt
 import baron.invoice.VatColumnMigration.migrated
 import baron.invoice.price.PriceHistory
 import baron.invoice.service.ServiceLine
@@ -165,6 +166,7 @@ import baron.usages.ServiceUsage.Companion.serviceUsages
 import baron.usages.UsageTabs
 import baron.usages.UsagesTree
 import baron.util.PolishOrder
+import baron.util.SystemClipboard.copyToClipboard
 import baron.warnings.Severity
 import baron.warnings.Warning
 import baron.warnings.WarningContributor
@@ -676,6 +678,7 @@ fun App(
     var saving by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<Confirmation?>(null) }
     var collectivePeriod by remember { mutableStateOf<ClosedRange<LocalDate>?>(null) }
+    var shopping by remember { mutableStateOf<Pair<LocalDate, Set<Long>?>?>(null) }
     var revealing by remember { mutableStateOf<Any?>(null) }
     var promptFrom by remember { mutableStateOf(focus.editor) }
     var defaultPrompt by remember { mutableStateOf(false) }
@@ -684,7 +687,7 @@ fun App(
     val edited = remember(invoices, editedIds) { invoices.filter { it.id in editedIds || it.id < 0 } }
     val canSave = sync.hasApiKey && !sync.running
     fun save() {
-        val prompting = confirming != null || collectivePeriod != null || apiKeyPrompt.open
+        val prompting = confirming != null || collectivePeriod != null || shopping != null || apiKeyPrompt.open
         if (prompting) return
         if (!canSave || edited.isEmpty()) return
         saving = true
@@ -1379,6 +1382,7 @@ fun App(
                                 onCreateCollectiveInvoice = { period ->
                                     collectivePeriod = period; promptFrom = focus.tree
                                 },
+                                onCreateShoppingList = { day, picked -> shopping = day to picked },
                                 titleOf = ::titleOf
                             )
 
@@ -1567,6 +1571,23 @@ fun App(
                         createCollectiveInvoices(from, to, clients)
                     },
                     onCancel = { collectivePeriod = null; promptFrom.requestFocus() }
+                )
+            }
+            shopping?.let { (day, picked) ->
+                val issued = remember(invoices, day) { invoices.filter { it.date == day.toString() } }
+                fun answered() {
+                    shopping = null
+                    focus.tree.requestFocus()
+                }
+                ShoppingListPrompt(
+                    remember(issued, picked) {
+                        issued.filter { picked == null || it.id in picked }
+                            .map(edits::text)
+                    },
+                    day,
+                    issued.size,
+                    onSave = { copyToClipboard(it); answered() },
+                    onCancel = ::answered
                 )
             }
             if (warningsPrompt) {

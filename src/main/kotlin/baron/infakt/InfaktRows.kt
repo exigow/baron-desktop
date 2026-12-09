@@ -9,6 +9,7 @@ import baron.infakt.model.InfaktProductRequest
 import baron.infakt.model.InfaktService
 import baron.invoice.InvoiceRow
 import baron.invoice.service.ServiceLine
+import baron.invoice.service.Shops
 import baron.product.ProductRow
 import kotlin.math.roundToLong
 
@@ -34,7 +35,7 @@ object InfaktRows {
             gross = invoice.grossPrice,
             currency = invoice.currency.orEmpty(),
             client = clientName,
-            services = invoice.services.map(::serviceLine),
+            services = Shops.joined(invoice.id, invoice.services.map(::serviceLine)),
             kind = invoice.kind,
             notes = invoice.notes.replace(LINE_BREAKS, " "),
             ksefNumber = invoice.ksefNumber,

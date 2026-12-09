@@ -6,6 +6,7 @@ import baron.invoice.InvoiceCaret.columnAt
 import baron.invoice.InvoiceCaret.rowAt
 import baron.invoice.InvoiceText.FIELD_LINES
 import baron.invoice.InvoiceText.SERVICE_COLUMNS
+import baron.invoice.InvoiceText.SHOP_COLUMN
 import baron.invoice.InvoiceText.notesRow
 
 object InvoicePaste {
@@ -46,7 +47,7 @@ object InvoicePaste {
             }
             .filter { cells -> cells.any { it.isNotBlank() } }
         val cells = rows.singleOrNull()
-            ?.takeIf { it.size < SERVICE_COLUMNS.size && column + it.size <= SERVICE_COLUMNS.size }
+            ?.takeIf { it.size < SHOP_COLUMN && column + it.size <= SERVICE_COLUMNS.size }
         return when {
             row < FIELD_LINES || row >= notesRow(base) -> {
                 val flat = inserted.replace(SEPARATORS, " ")

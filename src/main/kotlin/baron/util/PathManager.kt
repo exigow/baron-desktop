@@ -23,6 +23,9 @@ object PathManager {
     val workspaceFile: Path
         get() = stateDir.createDirectories()
             .resolve("workspace.json")
+    val shopsFile: Path
+        get() = stateDir.createDirectories()
+            .resolve("shops.json")
     val cacheFile: Path
         get() = cacheDir.createDirectories()
             .resolve("infakt-cache.db")

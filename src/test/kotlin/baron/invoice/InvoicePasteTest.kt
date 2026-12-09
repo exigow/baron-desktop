@@ -13,8 +13,8 @@ import kotlin.test.assertTrue
 class InvoicePasteTest {
     @Test
     fun `pastes a copied row into the empty row below`() {
-        val before = invoice("$SCHAB\n\t\t\t\t")
-        val pasted = paste(before, before.indexOf("\n\t\t\t\t") + 1, SCHAB)
+        val before = invoice("$SCHAB\n\t\t\t\t\t")
+        val pasted = paste(before, before.indexOf("\n\t\t\t\t\t") + 1, SCHAB)
         assertEquals(invoice("$SCHAB\n$SCHAB"), pasted.text)
         assertEquals(pasted.text.lastIndexOf('\n'), pasted.selection.end)
     }
@@ -33,7 +33,7 @@ class InvoicePasteTest {
     fun `pastes copied cells over the cells from the caret`() {
         val before = invoice("$SCHAB\n$KURA")
         val pasted = paste(before, before.indexOf(KURA) + "Kura\t".length, "7\tszt.")
-        assertEquals(invoice("$SCHAB\nKura\t7\tszt.\t9.00\t5"), pasted.text)
+        assertEquals(invoice("$SCHAB\nKura\t7\tszt.\t9.00\t5\t"), pasted.text)
         assertEquals(pasted.text.indexOf("szt.") + "szt.".length, pasted.selection.end)
     }
 
@@ -41,7 +41,7 @@ class InvoicePasteTest {
     fun `keeps the table when the pasted row is too wide`() {
         val before = invoice(SCHAB)
         val pasted = paste(before, before.indexOf(SCHAB), "a\tb\tc\td\te\tf\tg").text
-        assertEquals(invoice("$SCHAB\na\tb\tc\td\te f g"), pasted)
+        assertEquals(invoice("$SCHAB\na\tb\tc\td\te\tf g"), pasted)
         assertTrue(fieldsIntact(pasted))
     }
 
@@ -49,7 +49,7 @@ class InvoicePasteTest {
     fun `pastes rows as plain text into the fields and the notes`() {
         val before = invoice(SCHAB)
         val inNotes = paste(before, before.length, "$SCHAB\n$KURA").text
-        assertEquals(before + "Schab 2 kg 28.90 5 Kura 1 kg 9.00 5", inNotes)
+        assertEquals(before + "Schab 2 kg 28.90 5 Kura 1 kg 9.00 5 ", inNotes)
         val inClient = paste(before, before.indexOf("Jan"), "a\tb\n").text
         assertEquals(before.replace("Jan", "a b Jan"), inClient)
         assertTrue(fieldsIntact(inNotes) && fieldsIntact(inClient))
@@ -76,7 +76,7 @@ class InvoicePasteTest {
         val before = invoice(SCHAB)
         assertEquals(invoice("$SCHAB\n$KURA"), withRows(before, 0, listOf(KURA)).text)
         assertEquals(invoice("$SCHAB\n$KURA"), withRows(before, before.length, listOf(KURA)).text)
-        assertEquals(invoice(KURA), withRows(invoice("\t\t\t\t"), 0, listOf(KURA)).text)
+        assertEquals(invoice(KURA), withRows(invoice("\t\t\t\t\t"), 0, listOf(KURA)).text)
     }
 
     private fun invoice(rows: String): String =
@@ -88,7 +88,7 @@ class InvoicePasteTest {
     }
 
     private companion object {
-        const val SCHAB = "Schab\t2\tkg\t28.90\t5"
-        const val KURA = "Kura\t1\tkg\t9.00\t5"
+        const val SCHAB = "Schab\t2\tkg\t28.90\t5\t"
+        const val KURA = "Kura\t1\tkg\t9.00\t5\t"
     }
 }

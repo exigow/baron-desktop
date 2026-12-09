@@ -9,7 +9,8 @@ data class ServiceLine(
     val unit: String,
     val unitNet: Long,
     val gross: Long,
-    val taxSymbol: String
+    val taxSymbol: String,
+    val shop: String = ""
 ) {
     companion object {
         fun serviceKey(name: String) =
