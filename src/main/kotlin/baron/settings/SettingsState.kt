@@ -16,6 +16,7 @@ data class SettingsState(
     val defaultQuantity: Double? = DEFAULT_QUANTITY,
     val defaultPrice: Double? = DEFAULT_PRICE,
     val defaultNotes: String = "",
+    val shops: Boolean = false,
     val deepFilter: Set<ToolWindow> = setOf(
         ToolWindow.Invoices,
         ToolWindow.Clients,

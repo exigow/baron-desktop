@@ -1,5 +1,8 @@
 package baron.invoice.service
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import baron.invoice.InvoiceText.FIELD_LINES
 import baron.invoice.InvoiceText.SHOP_COLUMN
 import baron.invoice.InvoiceText.serviceLines
@@ -11,6 +14,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 
 object Shops {
+    var enabled by mutableStateOf(false)
     private val file by lazy {
         JsonFile(
             PathManager.shopsFile,
@@ -33,16 +37,11 @@ object Shops {
         file.save()
     }
 
-    fun sentText(text: String): String {
-        val lines = text.split('\n')
-        return lines.mapIndexed { row, line ->
-            if (row < FIELD_LINES || row == lines.lastIndex) line
-            else line.split('\t')
-                .take(SHOP_COLUMN)
-                .joinToString("\t")
-        }
-            .joinToString("\n")
-    }
+    fun sentText(text: String): String =
+        services(text) { it.take(SHOP_COLUMN) }
+
+    fun shaped(text: String): String =
+        if (enabled) services(text) { if (it.size == SHOP_COLUMN) it + "" else it } else sentText(text)
 
     fun shopsOf(text: String): Map<String, List<String>> =
         serviceLines(text).map { it.split('\t') }
@@ -57,5 +56,14 @@ object Shops {
             seen[key] = nth + 1
             line.copy(shop = shops[key]?.getOrNull(nth).orEmpty())
         }
+    }
+
+    private fun services(text: String, change: (List<String>) -> List<String>): String {
+        val lines = text.split('\n')
+        return lines.mapIndexed { row, line ->
+            if (row < FIELD_LINES || row == lines.lastIndex) line
+            else change(line.split('\t')).joinToString("\t")
+        }
+            .joinToString("\n")
     }
 }

@@ -2,6 +2,7 @@ package baron.invoice
 
 import baron.invoice.InvoiceField.Companion.TYPED_DATE
 import baron.invoice.service.ServiceColumn
+import baron.invoice.service.Shops
 import java.time.LocalDate
 
 object InvoiceText {
@@ -15,7 +16,7 @@ object InvoiceText {
     const val NUMBER_ROW = 0
     const val DATES_ROW = 1
     const val CLIENT_ROW = 2
-    val SERVICE_COLUMNS = ServiceColumn.entries
+    val SERVICE_COLUMNS get() = if (Shops.enabled) ALL_COLUMNS else SENT_COLUMNS
     const val QUANTITY_COLUMN = 1
     const val UNIT_COLUMN = 2
     const val PRICE_COLUMN = 3
@@ -25,7 +26,9 @@ object InvoiceText {
     const val CLIENT_COLUMN = -5
     const val NOTES_COLUMN = -6
     val HEADER_LINE = 2 * FIELD_LINES
-    val NEW_ROW = "\t".repeat(SERVICE_COLUMNS.size - 1)
+    val NEW_ROW get() = "\t".repeat(SERVICE_COLUMNS.size - 1)
+    private val ALL_COLUMNS = ServiceColumn.entries
+    private val SENT_COLUMNS = ServiceColumn.entries - ServiceColumn.Shop
     private val NOTE_WORD = Regex("[^\\s,;]+")
 
     fun fieldsText(inv: InvoiceRow) =

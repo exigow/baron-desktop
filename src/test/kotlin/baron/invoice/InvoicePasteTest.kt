@@ -5,12 +5,25 @@ import androidx.compose.ui.text.input.TextFieldValue
 import baron.invoice.InvoiceEditing.fieldsIntact
 import baron.invoice.InvoicePaste.pasted
 import baron.invoice.InvoicePaste.withRows
+import baron.invoice.service.Shops
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InvoicePasteTest {
+    @BeforeTest
+    fun enableShops() {
+        Shops.enabled = true
+    }
+
+    @AfterTest
+    fun disableShops() {
+        Shops.enabled = false
+    }
+
     @Test
     fun `pastes a copied row into the empty row below`() {
         val before = invoice("$SCHAB\n\t\t\t\t\t")
@@ -77,6 +90,14 @@ class InvoicePasteTest {
         assertEquals(invoice("$SCHAB\n$KURA"), withRows(before, 0, listOf(KURA)).text)
         assertEquals(invoice("$SCHAB\n$KURA"), withRows(before, before.length, listOf(KURA)).text)
         assertEquals(invoice(KURA), withRows(invoice("\t\t\t\t\t"), 0, listOf(KURA)).text)
+    }
+
+    @Test
+    fun `fits the pasted row to the table without the shop column`() {
+        Shops.enabled = false
+        val row = SCHAB.trimEnd('\t')
+        val before = invoice(row)
+        assertEquals(invoice("$row\na\tb\tc\td\te f"), paste(before, before.indexOf(row), "a\tb\tc\td\te\tf").text)
     }
 
     private fun invoice(rows: String): String =

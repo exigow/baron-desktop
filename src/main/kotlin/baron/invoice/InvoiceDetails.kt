@@ -179,8 +179,9 @@ fun InvoiceDetails(
             )
         }
     }
-    val titles = remember(measurer, strings, headerStyle) {
-        SERVICE_COLUMNS.map {
+    val columns = SERVICE_COLUMNS
+    val titles = remember(measurer, strings, headerStyle, columns) {
+        columns.map {
             measurer.measure(
                 it.title(strings),
                 headerStyle,

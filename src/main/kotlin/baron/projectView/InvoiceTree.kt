@@ -12,6 +12,7 @@ import baron.actions.menu.IconTitle
 import baron.actions.Shortcuts.DUPLICATE_KEYS
 import baron.actions.Shortcuts.isDuplicate
 import baron.invoice.InvoiceRow
+import baron.invoice.service.Shops
 import baron.language.Strings.Companion.LocalStrings
 import baron.projectView.FileTree.revealRows
 import baron.projectView.model.FileNode
@@ -149,6 +150,7 @@ fun InvoiceTree(
             .distinct()
             .singleOrNull()
         val shoppingDay = ((folder as? DayFolder)?.date ?: pickedDate)
+            ?.takeIf { Shops.enabled }
             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         shoppingDay?.let { day ->
             selectableItem(

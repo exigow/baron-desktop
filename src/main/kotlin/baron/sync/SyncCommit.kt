@@ -71,7 +71,7 @@ object SyncCommit {
                     val edit = edited.getValue(inv)
                     val onlyShops = request.clientId == null && sentText(edit.text) == sentText(edit.base)
                     val saved = remotes[inv.id]?.takeIf { onlyShops } ?: send(inv, resolved, numberOf(edit.text))
-                    Shops.keep(saved.id, edit.text)
+                    if (Shops.enabled) Shops.keep(saved.id, edit.text)
                     sent[inv.id] = saved
                 }
         }.exceptionOrNull()

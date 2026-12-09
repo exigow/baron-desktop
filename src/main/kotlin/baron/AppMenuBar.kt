@@ -33,7 +33,7 @@ fun AppMenuBar(
     onCreateCollectiveInvoice: () -> Unit,
     onSetApiKey: () -> Unit,
     onSetWarnings: () -> Unit,
-    onSetDefaults: () -> Unit,
+    onSetInvoiceEditor: () -> Unit,
     onResetLayout: () -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier
@@ -67,6 +67,9 @@ fun AppMenuBar(
             }
         }
         MenuBarItem(MenuEntry.Settings, menu) { close ->
+            selectableItem(selected = false, onClick = { close(); onSetInvoiceEditor() }) {
+                Text(strings.message("settings.editor.set"), Modifier.testTag("menu.invoiceEditor"))
+            }
             submenu(submenu = {
                 UI_SCALES.forEach { percent ->
                     selectableItem(
@@ -96,9 +99,6 @@ fun AppMenuBar(
             }) { SubmenuTitle(strings.message("settings.language"), Modifier.testTag("menu.language")) }
             selectableItem(selected = false, onClick = { close(); onSetWarnings() }) {
                 Text(strings.message("settings.warnings.set"))
-            }
-            selectableItem(selected = false, onClick = { close(); onSetDefaults() }) {
-                Text(strings.message("settings.default.set"))
             }
             selectableItem(selected = false, onClick = { close(); onResetLayout() }) {
                 Text(strings.message("settings.layout.reset"))

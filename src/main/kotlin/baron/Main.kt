@@ -100,6 +100,7 @@ import baron.invoice.ShoppingListPrompt
 import baron.invoice.VatColumnMigration.migrated
 import baron.invoice.price.PriceHistory
 import baron.invoice.service.ServiceLine
+import baron.invoice.service.Shops
 import baron.invoice.service.VatRates
 import baron.language.Strings.Companion.LocalStrings
 import baron.notifications.NotificationAction
@@ -131,7 +132,7 @@ import baron.projectView.model.TreeItem.ProductLeaf
 import baron.projectView.model.TreeItem.ProductsFolder
 import baron.recentFiles.RecentFiles
 import baron.recentFiles.RecentFilesLookup
-import baron.settings.DefaultValuesPrompt
+import baron.settings.InvoiceEditorPrompt
 import baron.settings.Settings
 import baron.settings.Settings.Companion.SAVE_DELAY_MILLIS
 import baron.settings.Settings.Companion.toggled
@@ -675,13 +676,14 @@ fun App(
         }
     }
     LaunchedEffect(edits, invoices) { edits.settle(invoices) }
+    LaunchedEffect(edits, Shops.enabled) { edits.reshape(); edits.settle(invoices) }
     var saving by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<Confirmation?>(null) }
     var collectivePeriod by remember { mutableStateOf<ClosedRange<LocalDate>?>(null) }
     var shopping by remember { mutableStateOf<Pair<LocalDate, Set<Long>?>?>(null) }
     var revealing by remember { mutableStateOf<Any?>(null) }
     var promptFrom by remember { mutableStateOf(focus.editor) }
-    var defaultPrompt by remember { mutableStateOf(false) }
+    var invoiceEditorPrompt by remember { mutableStateOf(false) }
     var warningsPrompt by remember { mutableStateOf(false) }
     val editedIds by remember { derivedStateOf { edits.editedIds() } }
     val edited = remember(invoices, editedIds) { invoices.filter { it.id in editedIds || it.id < 0 } }
@@ -1184,7 +1186,7 @@ fun App(
                 },
                 onSetApiKey = { apiKeyPrompt.open = true },
                 onSetWarnings = { warningsPrompt = true },
-                onSetDefaults = { defaultPrompt = true },
+                onSetInvoiceEditor = { invoiceEditorPrompt = true },
                 onResetLayout = {
                     toolWindows.reset()
                     settings.prefer {
@@ -1605,23 +1607,25 @@ fun App(
                     onCancel = ::answered
                 )
             }
-            if (defaultPrompt) {
+            if (invoiceEditorPrompt) {
                 fun answered() {
-                    defaultPrompt = false
+                    invoiceEditorPrompt = false
                     focus.editor.requestFocus()
                 }
-                DefaultValuesPrompt(
+                InvoiceEditorPrompt(
                     preferences.defaultQuantity?.let(::quantity),
                     settings.defaultPrice?.let(::money),
                     preferences.defaultNotes,
-                    onSave = { quantity, price, notes ->
+                    preferences.shops,
+                    onSave = { quantity, price, notes, shops ->
                         settings.prefer {
                             it.copy(
                                 defaultQuantity = quantity,
                                 defaultPrice = price?.let { p ->
                                     (p * GROSZE_PER_ZLOTY).roundToLong().toDouble() / GROSZE_PER_ZLOTY
                                 },
-                                defaultNotes = notes
+                                defaultNotes = notes,
+                                shops = shops
                             )
                         }
                         answered()

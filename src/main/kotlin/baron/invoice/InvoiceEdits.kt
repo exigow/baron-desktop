@@ -5,6 +5,7 @@ import baron.edits.ClientBinding
 import baron.edits.Edit
 import baron.edits.RowEdits
 import baron.invoice.InvoiceText.numberOf
+import baron.invoice.service.Shops.shaped
 import baron.language.Strings
 
 class InvoiceEdits(
@@ -27,6 +28,10 @@ class InvoiceEdits(
 
     fun rebase(id: Long, base: String) {
         edits[id]?.let { edits[id] = it.copy(base = base) }
+    }
+
+    fun reshape() {
+        all().forEach { (id, edit) -> edits[id] = edit.copy(text = shaped(edit.text), base = shaped(edit.base)) }
     }
 
     fun sent(id: Long, sent: Edit, saved: InvoiceRow) {

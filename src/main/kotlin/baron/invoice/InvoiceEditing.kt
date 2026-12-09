@@ -18,6 +18,7 @@ import baron.invoice.InvoiceText.money
 import baron.invoice.InvoiceText.notesRow
 import baron.invoice.InvoiceText.quantity
 import baron.invoice.service.ServiceLine
+import baron.invoice.service.Shops
 import baron.text.CellText.cellAround
 
 object InvoiceEditing {
@@ -54,8 +55,18 @@ object InvoiceEditing {
         return TextFieldValue(text.replaceRange(at, at, "\t"), TextRange(at + 1))
     }
 
-    fun endsRow(text: String, at: Int): Boolean =
-        columnAt(text, at) >= SHOP_COLUMN
+    fun endsRow(text: String, at: Int): Boolean {
+        val column = columnAt(text, at)
+        val last = if (Shops.enabled) SHOP_COLUMN else VAT_COLUMN
+        if (Shops.enabled || column != PRICE_COLUMN) return column >= last
+        val lineStart = text.lastIndexOf('\n', at - 1) + 1
+        val lineEnd = text.indexOf('\n', at)
+            .takeIf { it >= 0 } ?: text.length
+        return text.substring(lineStart, lineEnd)
+            .split('\t')
+            .getOrNull(VAT_COLUMN)
+            ?.isNotBlank() == true
+    }
 
     fun padRow(text: String, row: Int, column: Int): String? {
         val lines = text.split('\n')

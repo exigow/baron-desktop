@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import baron.invoice.InvoiceText.GROSZE_PER_ZLOTY
+import baron.invoice.service.Shops
 import baron.language.Language
 import baron.themes.ThemeChoice.Companion.currentTheme
 import baron.util.JsonFile
@@ -30,6 +31,7 @@ class Settings(
 
     init {
         currentTheme = preferences.theme
+        Shops.enabled = preferences.shops
         if (!preferencesFile.path.exists()) preferencesFile.save(force = true)
     }
 
@@ -68,6 +70,7 @@ class Settings(
     private fun applyPreferences() {
         preferences = preferencesFile.state
         currentTheme = preferences.theme
+        Shops.enabled = preferences.shops
     }
 
     companion object {

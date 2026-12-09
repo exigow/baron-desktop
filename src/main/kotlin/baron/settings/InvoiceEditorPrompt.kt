@@ -13,18 +13,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import baron.editor.editorTextStyle
 import baron.language.Strings.Companion.LocalStrings
 import baron.ui.Prompt
+import org.jetbrains.jewel.ui.component.CheckboxRow
+import org.jetbrains.jewel.ui.component.GroupHeader
 import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.TextField
 
 @Composable
-fun DefaultValuesPrompt(
-    quantity: String?, price: String?, notes: String, onSave: (Double?, Double?, String) -> Unit, onCancel: () -> Unit,
+fun InvoiceEditorPrompt(
+    quantity: String?,
+    price: String?,
+    notes: String,
+    shops: Boolean,
+    onSave: (quantity: Double?, price: Double?, notes: String, shops: Boolean) -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
@@ -32,6 +40,7 @@ fun DefaultValuesPrompt(
     var enteredQuantity by remember { mutableStateOf(TextFieldValue(shown, TextRange(0, shown.length))) }
     var enteredPrice by remember { mutableStateOf(TextFieldValue(price.orEmpty())) }
     var enteredNotes by remember { mutableStateOf(TextFieldValue(notes)) }
+    var shopsChecked by remember { mutableStateOf(shops) }
     val field = remember { FocusRequester() }
     val style = editorTextStyle()
     fun positive(entered: TextFieldValue) =
@@ -43,8 +52,8 @@ fun DefaultValuesPrompt(
     fun valid(entered: TextFieldValue) =
         entered.text.isBlank() || positive(entered) != null
     Prompt(
-        strings.message("settings.default"),
-        strings.message("settings.default.hint"),
+        strings.message("settings.editor"),
+        null,
         strings.message("button.save"),
         valid(enteredQuantity) && valid(enteredPrice),
         {
@@ -52,19 +61,22 @@ fun DefaultValuesPrompt(
                 positive(enteredQuantity),
                 positive(enteredPrice),
                 enteredNotes.text.trim()
-                    .replace('\t', ' ')
+                    .replace('\t', ' '),
+                shopsChecked
             )
         },
         onCancel,
         modifier,
         initialFocus = field
     ) {
+        Spacer(Modifier.height(12.dp))
+        GroupHeader(strings.message("settings.editor.defaults"))
         listOf(
             Triple("service.field.quantity", enteredQuantity) { entered: TextFieldValue -> enteredQuantity = entered },
             Triple("service.field.unit.net", enteredPrice) { entered: TextFieldValue -> enteredPrice = entered },
             Triple("invoice.field.notes", enteredNotes) { entered: TextFieldValue -> enteredNotes = entered }
         ).forEachIndexed { index, (label, entered, onChange) ->
-            Spacer(Modifier.height(if (index == 0) 12.dp else 8.dp))
+            Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(strings.message(label), Modifier.width(96.dp))
                 TextField(
@@ -76,5 +88,13 @@ fun DefaultValuesPrompt(
                 )
             }
         }
+        Spacer(Modifier.height(16.dp))
+        GroupHeader(strings.message("settings.editor.features"))
+        Spacer(Modifier.height(8.dp))
+        CheckboxRow(
+            checked = shopsChecked,
+            onCheckedChange = { shopsChecked = it },
+            modifier = Modifier.testTag("settings.editor.shops")
+        ) { Text(strings.message("settings.editor.shops")) }
     }
 }

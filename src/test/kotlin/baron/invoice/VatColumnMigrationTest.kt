@@ -4,6 +4,9 @@ import baron.edits.Edit
 import baron.invoice.InvoiceText.detailsText
 import baron.invoice.VatColumnMigration.migrated
 import baron.invoice.service.ServiceLine
+import baron.invoice.service.Shops
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -13,6 +16,16 @@ class VatColumnMigrationTest {
     private val fields = detailsText(invoice).split('\n')
         .take(InvoiceText.FIELD_LINES)
         .joinToString("\n")
+
+    @BeforeTest
+    fun enableShops() {
+        Shops.enabled = true
+    }
+
+    @AfterTest
+    fun disableShops() {
+        Shops.enabled = false
+    }
 
     @Test
     fun `adds the VAT column to an edit stored before the column existed`() {
@@ -32,6 +45,14 @@ class VatColumnMigrationTest {
     fun `adds the shop column to an edit stored before the column existed`() {
         val old = Edit("$fields\nSchab\t4\tkg\t28.90\t8\n", "$fields\nSchab\t3\tkg\t28.90\t5\n")
         assertEquals(Edit("$fields\nSchab\t4\tkg\t28.90\t8\t\n", detailsText(invoice)), migrated(old, invoice))
+    }
+
+    @Test
+    fun `drops the shop column from an edit when shops are disabled`() {
+        val shown = Edit("$fields\nSchab\t4\tkg\t28.90\t8\tMięsny\n", detailsText(invoice))
+        Shops.enabled = false
+        assertEquals(Edit("$fields\nSchab\t4\tkg\t28.90\t8\n", detailsText(invoice)), migrated(shown, invoice))
+        assertEquals("$fields\nSchab\t3\tkg\t28.90\t5\n", detailsText(invoice))
     }
 
     @Test
