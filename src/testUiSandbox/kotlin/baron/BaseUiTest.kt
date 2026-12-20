@@ -84,6 +84,7 @@ abstract class BaseUiTest {
     private val keys = MemoryKeyStore()
     private val clipboard = MemoryClipboard()
     private val cacheFile get() = directory.resolve("infakt-cache.db")
+    private val costsFile get() = directory.resolve("infakt-costs.db")
     private lateinit var directory: Path
     private lateinit var settings: Settings
     private lateinit var recording: Recording
@@ -376,6 +377,8 @@ abstract class BaseUiTest {
                         AppState(
                             cacheFile,
                             CacheContents(emptyList(), emptyList(), emptyList()),
+                            costsFile,
+                            emptyList(),
                             settings,
                             scope
                         )

@@ -6,6 +6,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import baron.actions.SendShortcut
 import baron.actions.menu.MainMenu
+import baron.cost.CostRow
+import baron.cost.sync.CostCache
+import baron.cost.sync.CostSync
 import baron.infakt.InfaktKeys.clearApiKey
 import baron.invoice.service.Shops
 import baron.language.Strings.Companion.LocalStrings
@@ -26,12 +29,18 @@ import java.nio.file.Path
 class AppState(
     private val cacheFile: Path,
     cached: CacheContents,
+    private val costsFile: Path,
+    cachedCosts: List<CostRow>,
     val settings: Settings,
     scope: CoroutineScope
 ) {
     val notifications = Notifications()
     val apiKeyPrompt = ApiKeyPromptState()
-    val sync = Sync(cacheFile, cached, scope, notifications, onMissingKey = { apiKeyPrompt.open = true })
+    val costs = CostSync(costsFile, cachedCosts, scope)
+    val sync = Sync(
+        cacheFile, cached, scope, notifications, onSwitchAccount = costs::clear,
+        onMissingKey = { apiKeyPrompt.open = true }
+    )
     val focus = FocusTargets()
     val menu = MainMenu()
     val send = SendShortcut()
@@ -40,6 +49,8 @@ class AppState(
     fun erase() {
         settings.delete()
         Files.deleteIfExists(cacheFile)
+        costs.stop()
+        Files.deleteIfExists(costsFile)
         Shops.erase()
         clearApiKey()
     }
@@ -54,6 +65,7 @@ class AppState(
             AppTheme {
                 App(
                     sync,
+                    costs,
                     settings,
                     focus,
                     menu,
@@ -72,7 +84,10 @@ class AppState(
             val cacheFile = PathManager.cacheFile
             val cached = Cache.open(cacheFile)
                 .use { it.contents() }
-            return AppState(cacheFile, cached, settings, scope)
+            val costsFile = PathManager.costsFile
+            val cachedCosts = CostCache.open(costsFile)
+                .use { it.costs() }
+            return AppState(cacheFile, cached, costsFile, cachedCosts, settings, scope)
         }
     }
 }

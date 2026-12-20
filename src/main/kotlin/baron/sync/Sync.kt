@@ -43,6 +43,7 @@ class Sync(
     cached: CacheContents,
     private val scope: CoroutineScope,
     private val notifications: Notifications,
+    private val onSwitchAccount: () -> Unit = {},
     private val onMissingKey: () -> Unit
 ) {
     var invoices by mutableStateOf(cached.invoices)
@@ -98,7 +99,7 @@ class Sync(
         else run({ message("api.key.save.failed") }, {
             val previous = loadedApiKey()
             storeApiKey(key)
-            cache.switchAccount(accountOf(key)) { previous?.let(::accountOf) }
+            if (cache.switchAccount(accountOf(key)) { previous?.let(::accountOf) }) onSwitchAccount()
         }, after = ::syncNow) {}
 
     private fun sync(background: Boolean) {

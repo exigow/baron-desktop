@@ -29,6 +29,9 @@ object PathManager {
     val cacheFile: Path
         get() = cacheDir.createDirectories()
             .resolve("infakt-cache.db")
+    val costsFile: Path
+        get() = cacheDir.createDirectories()
+            .resolve("infakt-costs.db")
     private const val NAME = "baron"
     private val home = System.getenv("BARON_HOME")
         ?.let(::Path)

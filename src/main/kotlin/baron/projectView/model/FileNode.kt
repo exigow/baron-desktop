@@ -2,6 +2,9 @@ package baron.projectView.model
 
 import baron.client.ClientRow
 import baron.client.ClientTab
+import baron.cost.CostRow
+import baron.cost.CostTab
+import baron.cost.price.Good
 import baron.invoice.InvoiceRow
 import baron.product.ProductRow
 import baron.product.ProductTab
@@ -9,15 +12,19 @@ import baron.projectView.model.TreeItem.CalendarFolder
 import baron.projectView.model.TreeItem.ClientFolder
 import baron.projectView.model.TreeItem.ClientLeaf
 import baron.projectView.model.TreeItem.ClientsFolder
+import baron.projectView.model.TreeItem.CostLeaf
 import baron.projectView.model.TreeItem.DayFolder
+import baron.projectView.model.TreeItem.GoodLeaf
 import baron.projectView.model.TreeItem.InvoiceLeaf
 import baron.projectView.model.TreeItem.MonthFolder
 import baron.projectView.model.TreeItem.ProductLeaf
 import baron.projectView.model.TreeItem.ProductsFolder
+import baron.projectView.model.TreeItem.SellerItem
 import baron.projectView.model.TreeItem.WarningLeaf
 import baron.projectView.model.TreeItem.YearFolder
 import baron.usages.UsageGroup
 import baron.util.NaturalOrder
+import baron.util.PolishOrder
 import baron.warnings.Warning
 import baron.warnings.WarningKey
 
@@ -34,27 +41,31 @@ class FileNode(
             invoices: List<InvoiceRow>,
             name: (InvoiceRow) -> String = { it.number },
             leaf: (InvoiceRow) -> FileNode = { FileNode(it.id, InvoiceLeaf(it)) }
-        ): List<FileNode> {
-            val days = invoices.groupBy { it.date }
-                .toSortedMap(reverseOrder())
-                .mapValues { (_, onDay) ->
-                    onDay.sortedWith(compareByDescending(NaturalOrder, name))
-                        .map(leaf)
-                }
-            return days.entries.groupBy { it.key.take(YEAR_LENGTH) }
-                .map { (year, inYear) ->
+        ): List<FileNode> =
+            calendar(invoices, { it.date }, compareByDescending(NaturalOrder, name), { it }, leaf)
+
+        fun costNodes(costs: List<CostRow>): List<FileNode> =
+            calendar(
+                costs,
+                { it.date },
+                compareByDescending(NaturalOrder, CostRow::title),
+                ::CostFolder
+            ) { FileNode(CostTab(it.uuid), CostLeaf(it)) }
+
+        fun goodNodes(goods: List<Good>, sellers: Map<String, String>): List<FileNode> =
+            goods.groupBy { it.product.seller }
+                .map { (seller, sold) ->
                     FileNode(
-                        year,
-                        YearFolder(year),
-                        inYear.groupBy { it.key.take(MONTH_LENGTH) }
-                            .map { (month, inMonth) ->
-                                FileNode(
-                                    month,
-                                    MonthFolder(month),
-                                    inMonth.map { (date, onDay) -> FileNode(date, DayFolder(date), onDay) })
-                            })
+                        SellerFolder(seller),
+                        SellerItem(sellers[seller] ?: seller, sold.sumOf { it.purchases }),
+                        sold.sortedWith(compareByDescending<Good> { it.purchases }.thenBy(PolishOrder) { it.name })
+                            .map { FileNode(it.product, GoodLeaf(it)) }
+                    )
                 }
-        }
+                .sortedWith(
+                    compareByDescending<FileNode> { (it.item as SellerItem).purchases }
+                        .thenBy(PolishOrder) { (it.item as SellerItem).name }
+                )
 
         fun clientNodes(clients: List<ClientRow>): List<FileNode> =
             clients.map { FileNode(ClientTab(it.id), ClientLeaf(it)) }
@@ -96,6 +107,34 @@ class FileNode(
                     .map { (tab, item) -> warningNode(tab, item) }
             ).filter { it.second.isNotEmpty() }
                 .map { (folder, children) -> FileNode(folder, folder, children) }
+        }
+
+        private fun <T> calendar(
+            rows: List<T>,
+            date: (T) -> String,
+            order: Comparator<T>,
+            folder: (String) -> Any,
+            leaf: (T) -> FileNode
+        ): List<FileNode> {
+            val days = rows.groupBy(date)
+                .toSortedMap(reverseOrder())
+                .mapValues { (_, onDay) ->
+                    onDay.sortedWith(order)
+                        .map(leaf)
+                }
+            return days.entries.groupBy { it.key.take(YEAR_LENGTH) }
+                .map { (year, inYear) ->
+                    FileNode(
+                        folder(year),
+                        YearFolder(year),
+                        inYear.groupBy { it.key.take(MONTH_LENGTH) }
+                            .map { (month, inMonth) ->
+                                FileNode(
+                                    folder(month),
+                                    MonthFolder(month),
+                                    inMonth.map { (date, onDay) -> FileNode(folder(date), DayFolder(date), onDay) })
+                            })
+                }
         }
     }
 }

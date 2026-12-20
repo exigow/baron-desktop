@@ -61,13 +61,17 @@ class CacheSync(
         Cache.open(file)
             .use { it.contents() }
 
-    fun switchAccount(account: String?, previous: () -> String?): Unit =
+    fun switchAccount(account: String?, previous: () -> String?): Boolean =
         Cache.open(file)
             .use { cache ->
                 val known = cache.meta.account() ?: previous()
-                if (account != null && account == known) return cache.meta.setAccount(account)
+                if (account != null && account == known) {
+                    cache.meta.setAccount(account)
+                    return false
+                }
                 LOG.info("The key is not known to be of the cached account, everything will be synchronized")
                 cache.meta.switchAccount(account)
+                true
             }
 
     private fun fetchToCache(onPercent: (Int) -> Unit, onProgress: (CacheContents) -> Unit): CacheContents {

@@ -61,6 +61,9 @@ import baron.client.ClientIcon
 import baron.client.ClientName
 import baron.client.ClientTab
 import baron.completion.CompletionFilter.searchMatcher
+import baron.cost.CostIcon
+import baron.cost.CostTab
+import baron.cost.price.CostProduct
 import baron.invoice.InvoiceIcon
 import baron.language.Strings
 import baron.language.Strings.Companion.LocalStrings
@@ -69,6 +72,8 @@ import baron.product.ProductTab
 import baron.projectView.FileTree.DOUBLE_CLICK_MILLIS
 import baron.projectView.FileTree.collapseAll
 import baron.projectView.FileTree.expandSelected
+import baron.projectView.model.CostFolder
+import baron.projectView.model.SellerFolder
 import baron.projectView.model.FileNode
 import baron.projectView.model.FileNodes.folderRows
 import baron.projectView.model.FileNodes.matchingFolders
@@ -82,6 +87,9 @@ import baron.projectView.model.TreeItem.CalendarFolder
 import baron.projectView.model.TreeItem.ClientFolder
 import baron.projectView.model.TreeItem.ClientLeaf
 import baron.projectView.model.TreeItem.ClientsFolder
+import baron.projectView.model.TreeItem.CostLeaf
+import baron.projectView.model.TreeItem.GoodLeaf
+import baron.projectView.model.TreeItem.SellerItem
 import baron.projectView.model.TreeItem.DayFolder
 import baron.projectView.model.TreeItem.InvoiceLeaf
 import baron.projectView.model.TreeItem.MonthFolder
@@ -138,6 +146,10 @@ object FileTree {
             is Long -> "invoice:$row"
             is ClientTab -> "client:${row.id}"
             is ProductTab -> "product:${row.id}"
+            is CostTab -> "cost:${row.uuid}"
+            is CostFolder -> "costs:${row.date}"
+            is SellerFolder -> "seller:${row.taxCode}"
+            is CostProduct -> "good:${row.seller}:${row.code}:${row.unit}:${row.currency}"
             else -> row.toString()
         }
 
@@ -150,6 +162,9 @@ object FileTree {
             is ClientLeaf -> ClientName.stem(title(titleOf, ClientTab(item.client.id), item.client.name))
             is ClientFolder -> ClientName.stem(title(titleOf, ClientTab(item.client.id), item.client.name))
             is ProductLeaf -> title(titleOf, ProductTab(item.product.id), item.product.line.name)
+            is CostLeaf -> item.cost.title
+            is SellerItem -> item.name
+            is GoodLeaf -> item.good.name
             is WarningLeaf -> item.warning.message(strings)
             CalendarFolder, ClientsFolder, ProductsFolder ->
                 strings.message(FOLDER_TITLES.getValue(item))
@@ -279,6 +294,8 @@ fun FileTreeIcon(item: TreeItem, edited: Boolean, modifier: Modifier = Modifier)
         is InvoiceLeaf -> InvoiceIcon(item.invoice, edited, modifier)
         is ClientLeaf -> ClientIcon(edited, modifier)
         is ProductLeaf -> ProductIcon(edited, modifier)
+        is CostLeaf -> CostIcon(item.cost, modifier)
+        is GoodLeaf -> Icon(BaronIcons.CostFile, null, modifier)
         is WarningLeaf -> Icon(
             if (item.warning.severity == Severity.Error) BaronIcons.Error else BaronIcons.Warning,
             null,

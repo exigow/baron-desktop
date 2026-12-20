@@ -64,14 +64,23 @@ import baron.client.ClientDetails.clientText
 import baron.client.ClientDetails.editedClient
 import baron.client.ClientEdits
 import baron.client.ClientIcon
+import baron.client.ClientName
 import baron.client.ClientRow
 import baron.client.ClientTab
 import baron.completion.CompletionFilter.matchedChars
+import baron.cost.CostIcon
+import baron.cost.CostTab
+import baron.cost.price.Goods
+import baron.cost.price.PriceSummary
+import baron.cost.price.PriceTarget
+import baron.cost.price.Purchase
+import baron.cost.sync.CostSync
 import baron.editor.EditorReference
 import baron.editor.Settled.SETTLE_DELAY_MILLIS
 import baron.editor.rememberSettled
 import baron.editor.tabs.EditorTabs
 import baron.editor.tabs.EditorTabs.Companion.TAB_TITLE_WIDTH
+import baron.editor.tabs.TabActionsButton
 import baron.edits.ClientBinding
 import baron.edits.Edit
 import baron.edits.NewRows
@@ -114,13 +123,17 @@ import baron.product.ProductRow
 import baron.product.ProductTab
 import baron.projectView.FileTree.revealRows
 import baron.projectView.FileTree.treeRowName
+import baron.projectView.CostTree
 import baron.projectView.EntityTree
 import baron.projectView.FileTreeActions
+import baron.projectView.GoodsTree
 import baron.projectView.InvoiceTree
 import baron.projectView.TreeAction
 import baron.projectView.model.FileNode
 import baron.projectView.model.FileNode.Companion.calendarNodes
 import baron.projectView.model.FileNode.Companion.clientNodes
+import baron.projectView.model.FileNode.Companion.costNodes
+import baron.projectView.model.FileNode.Companion.goodNodes
 import baron.projectView.model.FileNode.Companion.productNodes
 import baron.projectView.model.FileNode.Companion.usageNodes
 import baron.projectView.model.FileNode.Companion.warningNodes
@@ -144,6 +157,7 @@ import baron.statistics.IncomeSeries.Companion.clientIncome
 import baron.statistics.IncomeSeries.Companion.productIncome
 import baron.statistics.IncomeSeries.Companion.seriesGroups
 import baron.statistics.IncomeStatistics
+import baron.statistics.PriceStatistics
 import baron.statistics.StatisticsTabs
 import baron.sync.Drafts
 import baron.sync.InvoiceCommit
@@ -333,6 +347,7 @@ object Main {
 @Composable
 fun App(
     sync: Sync,
+    costs: CostSync,
     settings: Settings,
     focus: FocusTargets,
     menu: MainMenu,
@@ -429,10 +444,11 @@ fun App(
         knownProducts.values.filter { it.line.name.isNotBlank() }
             .associateBy { it.line.name.trim() }
     }
+    val costsById = remember(costs.costs) { costs.costs.associateBy { CostTab(it.uuid) } }
     val tabs = remember {
         val cached =
             invoices.map { it.id }
-                .toSet() + clientsById.keys.map(::ClientTab) + productsById.keys.map(::ProductTab)
+                .toSet() + clientsById.keys.map(::ClientTab) + productsById.keys.map(::ProductTab) + costsById.keys
         val saved = settings.workspace
         val ids = saved.openTabs.mapNotNull(::tabKey)
             .filter { it in cached }
@@ -490,6 +506,7 @@ fun App(
             }
         }
     }
+    LaunchedEffect(costs, sync.syncedAt) { if (sync.syncedAt != null) costs.syncChanges() }
     LaunchedEffect(focus) {
         snapshotFlow { windowInfo.isWindowFocused }.first { it }
         repeat(FRAMES_UNTIL_LAID_OUT) { withFrameNanos {} }
@@ -551,13 +568,15 @@ fun App(
         remember(invoices, invoiceTitles) { calendarNodes(invoices, { invoiceTitles[it.id] ?: it.number }) }
     val clientNodes = remember(clientRows) { clientNodes(clientRows) }
     val productNodes = remember(productRows) { productNodes(productRows) }
+    val costNodes = remember(costs.costs) { costNodes(costs.costs) }
     val invoiceTreeRows = remember(calendarNodes) { treeRows(calendarNodes) }
     val clientTreeRows = remember(clientNodes) { treeRows(clientNodes) }
     val productTreeRows = remember(productNodes) { treeRows(productNodes) }
+    val costTreeRows = remember(costNodes) { treeRows(costNodes) }
     val restoredRows = remember {
         val open = settings.workspace.openFolders.toSet()
         val selected = settings.workspace.selectedRows.toSet()
-        listOf(invoiceTreeRows, clientTreeRows, productTreeRows).map { rows ->
+        listOf(invoiceTreeRows, clientTreeRows, productTreeRows, costTreeRows).map { rows ->
             rows.filter { treeRowName(it) in open }
                 .toSet() to rows.filter { treeRowName(it) in selected }
                 .toSet()
@@ -576,11 +595,26 @@ fun App(
     val clientsTree = rememberTreeState(clientsList)
     val productsList = rememberLazyListState()
     val productsTree = rememberTreeState(productsList)
-    val entityTrees = listOf(treeState, clientsTree, productsTree)
+    val costsList = rememberLazyListState()
+    val costsTree = rememberTreeState(costsList)
+    val entityTrees = listOf(treeState, clientsTree, productsTree, costsTree)
     val usageTabs = remember { UsageTabs() }
     val statisticsTabs = remember { StatisticsTabs() }
     val statisticsGroups = remember(statisticsTabs.active) {
         statisticsTabs.active?.let(::seriesGroups)
+    }
+    val priceTarget = statisticsTabs.active?.singleOrNull() as? PriceTarget
+    val purchases by produceState<List<Purchase>?>(null, costs.costs) { value = costs.purchases() }
+    val goods = remember(purchases) { purchases?.let(Goods::of) }
+    val sellerNames = remember(costs.costs) {
+        costs.costs.asReversed()
+            .associate { it.sellerTaxCode.trim() to ClientName.stem(it.seller) }
+    }
+    val goodNodes = remember(goods, sellerNames) { goodNodes(goods.orEmpty(), sellerNames) }
+    val goodsList = rememberLazyListState()
+    val goodsTree = rememberTreeState(goodsList)
+    val prices = remember(purchases, priceTarget) {
+        priceTarget?.let { target -> purchases?.let { PriceSummary.of(it, target.product) } }
     }
     val income = remember(statisticsGroups, invoices, productsById) {
         statisticsGroups?.let { groups ->
@@ -874,8 +908,8 @@ fun App(
             }
         }
     }
-    val tabKeys: Set<Any> = remember(invoicesById, clientsById, productsById) {
-        invoicesById.keys + clientsById.keys.map(::ClientTab) + productsById.keys.map(::ProductTab)
+    val tabKeys: Set<Any> = remember(invoicesById, clientsById, productsById, costsById) {
+        invoicesById.keys + clientsById.keys.map(::ClientTab) + productsById.keys.map(::ProductTab) + costsById.keys
     }
     val activeTab = tabs.active(tabKeys)
     val errorRows = remember(allWarnings) {
@@ -971,6 +1005,8 @@ fun App(
         when (tab) {
             is ClientTab -> clientsById[tab.id]?.let { clientEdits.title(it, strings) }
             is ProductTab -> productsById[tab.id]?.let { productEdits.title(it, strings) }
+            is CostTab -> costsById[tab]?.title
+            is PriceTarget -> tab.name
             else -> invoicesById[tab]?.let(::title)
         }
 
@@ -1002,6 +1038,7 @@ fun App(
         when (tab) {
             is ClientTab -> clientEdits.isEdited(tab.id)
             is ProductTab -> productEdits.isEdited(tab.id)
+            is CostTab -> false
             else -> edits.isEdited(tab as Long)
         }
 
@@ -1021,6 +1058,7 @@ fun App(
     val tabIcon: @Composable (Any) -> Unit = { tab ->
         if (tab is ClientTab) ClientIcon(isTabEdited(tab))
         else if (tab is ProductTab) ProductIcon(isTabEdited(tab))
+        else if (tab is CostTab) CostIcon(costsById[tab])
         else invoicesById[tab]?.let { InvoiceIcon(it, isTabEdited(tab)) }
     }
     val recentKeys = Modifier.onPreviewKeyEvent {
@@ -1354,12 +1392,37 @@ fun App(
                             ) { row -> scope.launch { revealRows(setOf(row), nodes, tree, list) } }
                         }
 
+                        ToolWindow.Costs -> FileTreeActions(
+                            costsTree,
+                            costNodes,
+                            deepFilter(window),
+                            counts(window),
+                            strings.message("tree.options.counts.costs"),
+                            opened = activeTab?.takeIf { it is CostTab },
+                            hiddenActions = hiddenActions(window),
+                            onToggleAction = { toggleAction(window, it) }
+                        ) { row -> scope.launch { revealRows(setOf(row), costNodes, costsTree, costsList) } }
+
+                        ToolWindow.Goods -> FileTreeActions(
+                            goodsTree,
+                            goodNodes,
+                            deepFilter(window),
+                            counts(window),
+                            strings.message("tree.options.counts.purchases"),
+                            hiddenActions = hiddenActions(window),
+                            onToggleAction = { toggleAction(window, it) }
+                        ) { row -> scope.launch { revealRows(setOf(row), goodNodes, goodsTree, goodsList) } }
+
                         ToolWindow.Usages -> FileTreeActions(
                             usagesTree, usageNodes, deepFilter(window), null, "",
                             hiddenActions = hiddenActions(window), onToggleAction = { toggleAction(window, it) }
                         )
 
-                        ToolWindow.Statistics -> Unit
+                        ToolWindow.Statistics -> if (statisticsTabs.opened.isNotEmpty()) TabActionsButton(
+                            onCloseAll = { statisticsTabs.closeAll(); focus.statistics.requestFocus() },
+                            onCloseOthers = { statisticsTabs.closeOthers(); focus.statistics.requestFocus() },
+                            tag = "statistics.tabs"
+                        )
 
                         ToolWindow.Warnings -> FileTreeActions(
                             warningsTree,
@@ -1446,6 +1509,32 @@ fun App(
                                 }
                             }
 
+                            ToolWindow.Costs -> CostTree(
+                                costs.costs,
+                                costNodes,
+                                costsList,
+                                costsTree,
+                                window in preferences.deepFilter,
+                                window !in preferences.hiddenCounts,
+                                focus.costs,
+                                onOpen = { rows ->
+                                    val opened = rows.filter { it in costsById }
+                                    tabs.open(opened)
+                                    opened.isNotEmpty()
+                                }
+                            )
+
+                            ToolWindow.Goods -> GoodsTree(
+                                goods,
+                                goodNodes,
+                                goodsList,
+                                goodsTree,
+                                window in preferences.deepFilter,
+                                window !in preferences.hiddenCounts,
+                                focus.goods,
+                                onShowStatistics = { targets -> targets.forEach { showStatistics(listOf(it)) } }
+                            )
+
                             ToolWindow.Usages -> UsagesTree(
                                 usageNodes,
                                 usagesList,
@@ -1475,7 +1564,18 @@ fun App(
                                 }
                             )
 
-                            ToolWindow.Statistics -> IncomeStatistics(
+                            ToolWindow.Statistics -> if (priceTarget != null) {
+                                PriceStatistics(
+                                    prices,
+                                    priceTarget.name,
+                                    loading = purchases == null,
+                                    costs.costs.count { it.loaded },
+                                    costs.costs.count { it.pending },
+                                    costs.itemsPausedUntil,
+                                    YearMonth.now(),
+                                    focus.statistics
+                                )
+                            } else IncomeStatistics(
                                 income,
                                 statisticsGroups.orEmpty()
                                     .map { group ->
@@ -1530,6 +1630,9 @@ fun App(
                             clientEdits,
                             productsById,
                             productEdits,
+                            costsById,
+                            costs::items,
+                            { showStatistics(listOf(it)) },
                             clientReference,
                             ::isTabEdited,
                             ::tabTitle,

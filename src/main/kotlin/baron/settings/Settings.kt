@@ -31,6 +31,8 @@ class Settings(
     val defaultPrice get() = preferences.defaultPrice?.let { (it * GROSZE_PER_ZLOTY).roundToLong() }
 
     init {
+        preferencesFile.update(SettingsState::withNewToolWindows)
+        preferences = preferencesFile.state
         currentTheme = preferences.theme
         Shops.enabled = preferences.shops
         SmartPaste.enabled = preferences.smartPaste
@@ -38,7 +40,9 @@ class Settings(
     }
 
     fun reload() {
-        if (preferencesFile.reload()) applyPreferences()
+        if (!preferencesFile.reload()) return
+        preferencesFile.update(SettingsState::withNewToolWindows)
+        applyPreferences()
     }
 
     fun prefer(change: (SettingsState) -> SettingsState) {

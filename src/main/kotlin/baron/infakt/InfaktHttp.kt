@@ -3,6 +3,7 @@ package baron.infakt
 import baron.infakt.InfaktKeys.apiKey
 import baron.infakt.error.InfaktApiError
 import baron.infakt.error.InfaktApiError.Companion.TOO_MANY_REQUESTS
+import baron.infakt.error.RetryAfter
 import baron.infakt.model.InfaktError
 import java.net.URI
 import java.net.http.HttpClient
@@ -20,7 +21,8 @@ object InfaktHttp {
 
     fun apiError(status: Int, body: String): InfaktApiError {
         val error = runCatching { InfaktApi.JSON.decodeFromString<InfaktError>(body) }.getOrNull()
-        return InfaktApiError(status, error?.error ?: body, details = error?.details.orEmpty())
+        val reason = error?.error ?: body
+        return InfaktApiError(status, reason, RetryAfter.of(reason), error?.details.orEmpty())
     }
 
     fun apiGet(path: String, key: String = apiKey()) =

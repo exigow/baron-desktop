@@ -528,12 +528,9 @@ fun StripeLabel(window: ToolWindow, modifier: Modifier = Modifier, iconRotation:
         modifier.height(STRIPE)
             .padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            window.icon,
-            null,
-            Modifier.size(13.dp)
-                .rotate(iconRotation)
-        )
+        val icon = Modifier.size(13.dp)
+            .rotate(iconRotation)
+        window.layered?.let { Icon(it, null, icon) } ?: Icon(window.icon, null, icon)
         Spacer(Modifier.width(4.dp))
         Text(window.title(strings), fontSize = 12.sp, maxLines = 1, softWrap = false)
     }

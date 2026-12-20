@@ -14,6 +14,15 @@ class StatisticsTabs {
         active = targets
     }
 
+    fun closeAll() {
+        opened = emptyList()
+        active = null
+    }
+
+    fun closeOthers() {
+        opened = listOfNotNull(active)
+    }
+
     fun close(targets: List<Any>) {
         val at = opened.indexOf(targets)
         opened = opened - listOf(targets).toSet()

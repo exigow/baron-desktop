@@ -41,6 +41,14 @@ import baron.client.ClientDetails
 import baron.client.ClientEdits
 import baron.client.ClientRow
 import baron.client.ClientTab
+import baron.cost.CostDetails
+import baron.cost.CostItems
+import baron.cost.CostRow
+import baron.cost.CostTab
+import baron.cost.CostText.costBanners
+import baron.cost.costItems
+import baron.cost.price.PriceTarget
+import baron.cost.ksef.KsefInvoice
 import baron.editor.EditorReference
 import baron.editor.editorBackground
 import baron.editor.tabs.EditorTabRow
@@ -60,6 +68,7 @@ import baron.product.ProductTab
 import baron.sync.error.SyncFailure.failure
 import baron.toolWindow.FocusTargets
 import baron.util.PolishOrder
+import baron.ui.timeUntil
 import baron.warnings.Warning
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Orientation
@@ -84,6 +93,9 @@ fun InvoiceEditor(
     clientEdits: ClientEdits,
     productRows: Map<Long, ProductRow>,
     productEdits: ProductEdits,
+    costs: Map<CostTab, CostRow>,
+    costItems: suspend (CostRow) -> KsefInvoice?,
+    onShowPrices: (PriceTarget) -> Unit,
     clientReference: ClientReference,
     isEdited: (Any) -> Boolean,
     title: (Any) -> String,
@@ -109,7 +121,7 @@ fun InvoiceEditor(
     }
     val suggestions = remember(savedSuggestions, typedShops) { ColumnLookups.withShops(savedSuggestions, typedShops) }
     val keys: Set<Any> =
-        byId.keys + clients.keys.map(::ClientTab) + productRows.keys.map(::ProductTab)
+        byId.keys + clients.keys.map(::ClientTab) + productRows.keys.map(::ProductTab) + costs.keys
     val opened = tabs.ids.filter { it in keys }
     val active = tabs.active(keys)
     val tabStates = rememberSaveableStateHolder()
@@ -164,14 +176,17 @@ fun InvoiceEditor(
             focused = focused && LocalWindowInfo.current.isWindowFocused,
             onActivate = { tabs.activate(it) }, onClose = { tabs.close(it); tabStates.removeState(tabName(it)) }
         )
-        val banner = when (active) {
-            is ClientTab -> strings.message(if (active.id < 0) "client.new.hint" else "client.local")
-            is ProductTab -> strings.message(if (active.id < 0) "product.new.hint" else "product.local")
+        val shownItems = costItems(costs[active], costItems)
+        val now = timeUntil((shownItems as? CostItems.Failed)?.retryAt)
+        val banners = when (active) {
+            is ClientTab -> listOf(strings.message(if (active.id < 0) "client.new.hint" else "client.local"))
+            is ProductTab -> listOf(strings.message(if (active.id < 0) "product.new.hint" else "product.local"))
+            is CostTab -> costs[active]?.let { costBanners(it, shownItems, strings, now) }
             else -> byId[active]?.takeIf { it.frozen }
-                ?.let { strings.dates.frozenInvoice(it.ksefDate) }
-        }
-        if (banner == null) Divider(Orientation.Horizontal, Modifier.fillMaxWidth())
-        else DefaultInformationBanner(
+                ?.let { listOf(strings.dates.frozenInvoice(it.ksefDate)) }
+        }.orEmpty()
+        if (banners.isEmpty()) Divider(Orientation.Horizontal, Modifier.fillMaxWidth())
+        for (banner in banners) DefaultInformationBanner(
             Modifier.fillMaxWidth(),
             icon = null
         ) {
@@ -205,6 +220,12 @@ fun InvoiceEditor(
                         tabs,
                         focus.editor
                     )
+                }
+            }
+
+            is CostTab -> costs[active]?.let { cost ->
+                tabStates.SaveableStateProvider(tabName(active)) {
+                    CostDetails(cost, shownItems, tabs, focus.editor, onShowPrices)
                 }
             }
 

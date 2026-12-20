@@ -1,8 +1,10 @@
 package baron.infakt
 
 import baron.client.ClientRow
+import baron.cost.CostRow
 import baron.infakt.model.InfaktClient
 import baron.infakt.model.InfaktClientRequest
+import baron.infakt.model.InfaktCost
 import baron.infakt.model.InfaktInvoice
 import baron.infakt.model.InfaktProduct
 import baron.infakt.model.InfaktProductRequest
@@ -16,6 +18,7 @@ import kotlin.math.roundToLong
 object InfaktRows {
     private val LINE_BREAKS = Regex("\\s*\\R\\s*")
     private const val PERCENT = 100.0
+    private const val ISO_DATE_LENGTH = 10
 
     fun invoiceRow(invoice: InfaktInvoice): InvoiceRow {
         val clientName = invoice.clientCompanyName.orEmpty()
@@ -89,6 +92,20 @@ object InfaktRows {
                 product.grossPrice,
                 product.taxSymbol
             )
+        )
+
+    fun costRow(cost: InfaktCost) =
+        CostRow(
+            uuid = cost.uuid,
+            number = cost.number.trim(),
+            date = cost.issueDate.ifBlank { cost.createdAt.take(ISO_DATE_LENGTH) },
+            seller = cost.sellerName.replace(LINE_BREAKS, " ")
+                .trim(),
+            sellerTaxCode = cost.sellerTaxCode.trim(),
+            category = cost.category,
+            source = cost.source,
+            receivedDate = cost.receivedDate,
+            dueDate = cost.dueDate
         )
 
     fun clientRequest(client: ClientRow): InfaktClientRequest {

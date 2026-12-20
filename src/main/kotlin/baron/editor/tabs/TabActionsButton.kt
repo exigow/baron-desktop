@@ -22,7 +22,12 @@ import org.jetbrains.jewel.ui.component.PopupMenu
 import org.jetbrains.jewel.ui.component.Text
 
 @Composable
-fun TabActionsButton(onCloseAll: () -> Unit, onCloseOthers: () -> Unit, modifier: Modifier = Modifier) {
+fun TabActionsButton(
+    onCloseAll: () -> Unit,
+    onCloseOthers: () -> Unit,
+    modifier: Modifier = Modifier,
+    tag: String = "tabs"
+) {
     val strings = LocalStrings.current
     var open by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
@@ -34,7 +39,7 @@ fun TabActionsButton(onCloseAll: () -> Unit, onCloseOthers: () -> Unit, modifier
     ) {
         IconButton(
             onClick = { open = !open },
-            modifier = Modifier.testTag("tabs.actions"),
+            modifier = Modifier.testTag("$tag.actions"),
             focusable = false,
             interactionSource = interaction
         ) {
@@ -49,10 +54,10 @@ fun TabActionsButton(onCloseAll: () -> Unit, onCloseOthers: () -> Unit, modifier
                 horizontalAlignment = Alignment.End
             ) {
                 selectableItem(selected = false, onClick = { open = false; onCloseAll() }) {
-                    Text(strings.message("tabs.close.all"), Modifier.testTag("tabs.closeAll"))
+                    Text(strings.message("tabs.close.all"), Modifier.testTag("$tag.closeAll"))
                 }
                 selectableItem(selected = false, onClick = { open = false; onCloseOthers() }) {
-                    Text(strings.message("tabs.close.others"), Modifier.testTag("tabs.closeOthers"))
+                    Text(strings.message("tabs.close.others"), Modifier.testTag("$tag.closeOthers"))
                 }
             }
         }

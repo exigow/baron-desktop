@@ -26,6 +26,7 @@ object BaronIcons {
     val ProformaFileLocked = invoiceFile(proforma = true, frozen = true)
     val Client = AllIconsKeys.General.User
     val Product = AllIconsKeys.FileTypes.Any_type
+    val CostFile = iconDescriptor { image("icons/costMark.svg", BaronIcons::class.java.classLoader) }
     val Folder = AllIconsKeys.Nodes.Folder
     val Locked = AllIconsKeys.Nodes.Locked
     val Warning = AllIconsKeys.General.Warning

@@ -15,6 +15,7 @@ object Shortcuts {
     val COPY_KEYS = setOf("Ctrl", "C")
     val DUPLICATE_KEYS = setOf("Ctrl", "D")
     val FIND_USAGES_KEYS = setOf("Alt", "F7")
+    val PRICE_STATISTICS_KEYS = setOf("Alt", "F8")
     val GO_TO_REFERENCE_KEYS = setOf("Ctrl", "B")
     val CONTEXT_ACTIONS_KEYS = setOf("Alt", "Enter")
 
@@ -44,6 +45,10 @@ object Shortcuts {
     fun isFindUsages(event: ComposeKeyEvent) =
         event.type == KeyEventType.KeyDown && !event.isCtrlPressed && event.isAltPressed && !event.isShiftPressed &&
             event.key == Key.F7
+
+    fun isPriceStatistics(event: ComposeKeyEvent) =
+        event.type == KeyEventType.KeyDown && !event.isCtrlPressed && event.isAltPressed && !event.isShiftPressed &&
+            event.key == Key.F8
 
     fun isGoToReference(event: ComposeKeyEvent) =
         event.type == KeyEventType.KeyDown && event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed &&

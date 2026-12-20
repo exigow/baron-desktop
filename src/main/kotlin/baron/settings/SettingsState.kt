@@ -20,20 +20,43 @@ data class SettingsState(
     val smartPaste: Boolean = false,
     val deepFilter: Set<ToolWindow> = setOf(
         ToolWindow.Invoices,
+        ToolWindow.Costs,
         ToolWindow.Clients,
         ToolWindow.Products,
+        ToolWindow.Goods,
         ToolWindow.Usages
     ),
-    val hiddenCounts: Set<ToolWindow> = setOf(ToolWindow.Invoices),
+    val hiddenCounts: Set<ToolWindow> = setOf(ToolWindow.Invoices, ToolWindow.Costs),
     val sortByCount: Set<ToolWindow> = setOf(ToolWindow.Clients, ToolWindow.Products),
     val hiddenTreeActions: Set<String> = setOf(
         "Clients:ExpandSelected",
         "Clients:CollapseAll",
         "Products:ExpandSelected",
         "Products:CollapseAll"
-    )
+    ),
+    val knownToolWindows: Set<ToolWindow> = FIRST_TOOL_WINDOWS
 ) {
+    fun withNewToolWindows(): SettingsState {
+        val added = ToolWindow.entries.toSet() - knownToolWindows
+        if (added.isEmpty()) return this
+        val default = SettingsState()
+        return copy(
+            deepFilter = deepFilter + added.intersect(default.deepFilter),
+            hiddenCounts = hiddenCounts + added.intersect(default.hiddenCounts),
+            sortByCount = sortByCount + added.intersect(default.sortByCount),
+            knownToolWindows = knownToolWindows + added
+        )
+    }
+
     companion object {
+        val FIRST_TOOL_WINDOWS = setOf(
+            ToolWindow.Invoices,
+            ToolWindow.Clients,
+            ToolWindow.Products,
+            ToolWindow.Usages,
+            ToolWindow.Warnings,
+            ToolWindow.Statistics
+        )
         const val DEFAULT_QUANTITY = 0.5
         const val DEFAULT_PRICE = 0.5
     }

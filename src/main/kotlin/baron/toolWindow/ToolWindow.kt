@@ -4,6 +4,7 @@ import androidx.compose.ui.input.key.Key
 import baron.language.Strings
 import baron.toolWindow.dock.DockSide
 import baron.ui.BaronIcons
+import com.intellij.platform.icons.IconDescriptor
 import org.jetbrains.jewel.ui.icon.IconKey
 
 enum class ToolWindow(
@@ -11,7 +12,8 @@ enum class ToolWindow(
     val icon: IconKey,
     val side: DockSide,
     val secondary: Boolean,
-    val shown: Boolean
+    val shown: Boolean,
+    val layered: IconDescriptor? = null
 ) {
     Invoices(
         number = 1,
@@ -19,6 +21,14 @@ enum class ToolWindow(
         DockSide.Left,
         secondary = false,
         shown = true
+    ),
+    Costs(
+        number = 7,
+        BaronIcons.Invoice,
+        DockSide.Left,
+        secondary = false,
+        shown = false,
+        layered = BaronIcons.CostFile
     ),
     Clients(
         number = 2,
@@ -33,6 +43,14 @@ enum class ToolWindow(
         DockSide.Bottom,
         secondary = false,
         shown = false
+    ),
+    Goods(
+        number = 8,
+        BaronIcons.Invoice,
+        DockSide.Bottom,
+        secondary = false,
+        shown = false,
+        layered = BaronIcons.CostFile
     ),
     Usages(
         number = 4,
@@ -61,8 +79,10 @@ enum class ToolWindow(
     fun title(strings: Strings) =
         when (this) {
             Invoices -> strings.message("invoices.title")
+            Costs -> strings.message("costs.title")
             Clients -> strings.message("clients.title")
             Products -> strings.message("products.title")
+            Goods -> strings.message("goods.title")
             Usages -> strings.message("usages.title")
             Warnings -> strings.message("warnings.title")
             Statistics -> strings.message("statistics.title")
