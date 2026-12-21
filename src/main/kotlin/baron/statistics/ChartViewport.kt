@@ -36,6 +36,8 @@ class ChartViewport(
 
     companion object {
         const val ZOOM_STEP = 1.2f
+        const val MOST_DAYS = 31
         val WIDEST_MONTH = 120.dp
+        val WIDEST_DAILY_MONTH = 24.dp * MOST_DAYS
     }
 }

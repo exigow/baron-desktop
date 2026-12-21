@@ -17,6 +17,9 @@ class ChartFrame(
     fun x(month: Int, part: Float = HALF): Float =
         origin + slot * (month + part)
 
+    fun x(month: Int, day: Int, days: Int): Float =
+        x(month, (day - HALF) / days)
+
     fun y(fraction: Float): Float =
         bottom - fraction * (bottom - top)
 

@@ -12,36 +12,44 @@ class PriceSummaryTest {
     private val wings = fillet.copy(code = "index:1")
 
     @Test
-    fun `averages the price of a month by the bought quantity`() {
+    fun `averages the price of a day by the bought quantity`() {
         val purchases = listOf(
             purchase("2026-10-03", "200", "3800"),
             purchase("2026-12-07", "5", "110"),
+            purchase("2026-10-03", "5", "120"),
             purchase("2026-10-20", "5", "120"),
             Purchase(wings, "2026-12-07", BigDecimal("1"), BigDecimal("999"))
         )
         val points = PriceSummary.of(purchases, target)!!.points
-        assertEquals(listOf("2026-10", "2026-12"), points.map { it.month.toString() })
-        assertEquals(listOf("19.12", "22.00"), points.map { it.price.setScale(2, RoundingMode.HALF_UP).toString() })
+        assertEquals(listOf("2026-10-03", "2026-10-20", "2026-12-07"), points.map { it.day.toString() })
+        assertEquals(
+            listOf("19.12", "24.00", "22.00"),
+            points.map { it.price.setScale(2, RoundingMode.HALF_UP).toString() }
+        )
     }
 
     @Test
-    fun `remembers the costs behind a month`() {
+    fun `remembers the costs behind a day`() {
         val purchases = listOf(
             purchase("2026-10-03", "10", "200").copy(cost = "a"),
-            purchase("2026-10-20", "30", "720").copy(cost = "b"),
-            purchase("2026-10-21", "1", "20").copy(cost = "a")
+            purchase("2026-10-03", "30", "720").copy(cost = "b"),
+            purchase("2026-10-03", "1", "20").copy(cost = "a"),
+            purchase("2026-10-04", "1", "20").copy(cost = "c")
         )
-        assertEquals(listOf("a", "b"), PriceSummary.of(purchases, target)!!.points.single().costs)
+        val points = PriceSummary.of(purchases, target)!!.points
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), points.map { it.costs })
     }
 
     @Test
-    fun `counts a correction into the month it was issued in`() {
+    fun `shows what a correction left on the day it was issued`() {
         val purchases = listOf(
             purchase("2026-11-03", "10", "200"),
             purchase("2026-11-09", "-10", "-200"),
             purchase("2026-11-09", "10", "180")
         )
-        assertEquals("18", plain(PriceSummary.of(purchases, target)!!.points.single().price))
+        val points = PriceSummary.of(purchases, target)!!.points
+        assertEquals(listOf("2026-11-03", "2026-11-09"), points.map { it.day.toString() })
+        assertEquals(listOf("20", "18"), points.map { plain(it.price) })
     }
 
     @Test

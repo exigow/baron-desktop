@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.rememberCursorPositionProvider
@@ -66,6 +67,8 @@ fun MonthChart(
     key: Any,
     axis: (intervals: Int) -> ChartAxis,
     modifier: Modifier = Modifier,
+    widestMonth: Dp = WIDEST_MONTH,
+    monthLines: Boolean = false,
     content: DrawScope.(frame: ChartFrame, marked: Any?) -> List<ChartMark>
 ) {
     val strings = LocalStrings.current
@@ -82,7 +85,7 @@ fun MonthChart(
         months.associateWith { measurer.measure("${strings.dates.monthShort(it.month)} ${it.year}", axisStyle) }
     }
     val gap = with(density) { 6.dp.toPx() }
-    val widest = with(density) { WIDEST_MONTH.toPx() }
+    val widest = with(density) { widestMonth.toPx() }
     val left = tickLabels.maxOf { it.size.width } + gap
     var zoomed by remember(months) { mutableStateOf<Float?>(null) }
     var scrolled by remember(months) { mutableFloatStateOf(0f) }
@@ -165,7 +168,7 @@ fun MonthChart(
                 drawText(label, topLeft = Offset(left - gap - label.size.width, y - lineHeight / 2f))
             }
             clipRect(left = left) {
-                view.visible.filter { it > 0 && months[it].month == Month.JANUARY }
+                view.visible.filter { it > 0 && (monthLines || months[it].month == Month.JANUARY) }
                     .map { crisp(frame.x(it, 0f)) }
                     .forEach { drawLine(grid, Offset(it, top), Offset(it, bottom)) }
             }

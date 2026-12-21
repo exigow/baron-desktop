@@ -12,6 +12,7 @@ import baron.cost.price.PriceSummary
 import baron.statistics.ChartFrame.Companion.OUTLINE
 import baron.statistics.ChartFrame.Companion.crisp
 import baron.statistics.ChartFrame.Companion.crispWidth
+import baron.statistics.ChartViewport.Companion.WIDEST_DAILY_MONTH
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -27,11 +28,11 @@ fun PriceChart(
     val dark = JewelTheme.isDark
     val points = remember(series) {
         series.flatMapIndexed { index, prices -> prices.points.map { index to it } }
-            .sortedBy { it.second.month }
+            .sortedBy { it.second.day }
     }
-    val first = remember(points) { points.first().second.month }
+    val first = remember(points) { YearMonth.from(points.first().second.day) }
     val months = remember(points, until) {
-        val last = maxOf(points.last().second.month, until)
+        val last = maxOf(YearMonth.from(points.last().second.day), until)
         generateSequence(first) { it.plusMonths(1) }
             .takeWhile { it <= last }
             .toList()
@@ -40,13 +41,16 @@ fun PriceChart(
         val scale = PriceScale(points.map { it.second.price.toDouble() }, intervals)
         ChartAxis(scale.labels, scale.ticks.map(scale::fraction), null, scale::fraction)
     }
-    MonthChart(months, points, axis, modifier) { frame, marked ->
+    MonthChart(months, points, axis, modifier, WIDEST_DAILY_MONTH, monthLines = true) { frame, marked ->
         val radius = 5.dp.toPx()
         val border = crispWidth(OUTLINE.toPx())
         val places = points.map { (_, point) ->
-            Offset(frame.x(ChronoUnit.MONTHS.between(first, point.month).toInt()), frame.y(point.price.toDouble()))
+            val month = ChronoUnit.MONTHS.between(first, YearMonth.from(point.day))
+                .toInt()
+            val x = frame.x(month, day = point.day.dayOfMonth, days = point.day.lengthOfMonth())
+            Offset(x, frame.y(point.price.toDouble()))
         }
-        points.indexOfFirst { it.second.month == marked }
+        points.indexOfFirst { it.second.day == marked }
             .let(places::getOrNull)
             ?.let { crisp(it.x) }
             ?.let { drawLine(contrast, Offset(it, frame.top), Offset(it, frame.bottom), border) }
@@ -59,9 +63,9 @@ fun PriceChart(
         points.mapIndexed { i, (index, point) ->
             val color = SeriesColors.of(index, dark)
             drawCircle(color, radius, places[i])
-            if (marked == point.month) drawCircle(contrast, radius + border / 2, places[i], style = Stroke(border))
+            if (marked == point.day) drawCircle(contrast, radius + border / 2, places[i], style = Stroke(border))
             val area = Rect(places[i], 2 * radius)
-            ChartMark.of(area, point.price, color, point.month) { sources(point) }
+            ChartMark.of(area, point.price, color, point.day) { sources(point) }
         }
     }
 }
