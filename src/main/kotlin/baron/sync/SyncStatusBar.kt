@@ -15,12 +15,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import baron.AppVersion
 import baron.infakt.error.BlamesKey.blamesKey
 import baron.language.Strings.Companion.LocalStrings
 import baron.sync.SyncStatusBar.ELAPSED_TICK
 import baron.sync.SyncStatusBar.STATUS_BAR
 import baron.sync.error.SyncFailure.failure
+import baron.updates.Updates
 import kotlinx.coroutines.delay
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.CircularProgressIndicator
@@ -34,7 +34,7 @@ object SyncStatusBar {
 }
 
 @Composable
-fun SyncStatusBar(sync: Sync, onSetApiKey: () -> Unit, modifier: Modifier = Modifier) {
+fun SyncStatusBar(sync: Sync, updates: Updates, onSetApiKey: () -> Unit, modifier: Modifier = Modifier) {
     val strings = LocalStrings.current
     val failure = sync.failure
     val syncedAt = sync.syncedAt
@@ -83,6 +83,16 @@ fun SyncStatusBar(sync: Sync, onSetApiKey: () -> Unit, modifier: Modifier = Modi
             }
         }
         Spacer(Modifier.width(8.dp))
-        Text(AppVersion.VALUE, color = JewelTheme.globalColors.text.info, fontSize = 12.sp, maxLines = 1)
+        val update = updates.available?.version
+        if (update == null) {
+            Text(updates.current, color = JewelTheme.globalColors.text.info, fontSize = 12.sp, maxLines = 1)
+        } else {
+            Link(
+                "${updates.current} → $update",
+                updates::download,
+                Modifier.testTag("update.download"),
+                textStyle = JewelTheme.defaultTextStyle.copy(fontSize = 12.sp)
+            )
+        }
     }
 }

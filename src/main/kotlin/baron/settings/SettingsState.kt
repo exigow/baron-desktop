@@ -18,6 +18,7 @@ data class SettingsState(
     val defaultNotes: String = "",
     val shops: Boolean = false,
     val smartPaste: Boolean = false,
+    val checkForUpdates: Boolean = true,
     val deepFilter: Set<ToolWindow> = setOf(
         ToolWindow.Invoices,
         ToolWindow.Costs,

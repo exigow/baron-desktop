@@ -42,8 +42,12 @@ import org.jetbrains.jewel.ui.theme.popupContainerStyle
 class Notifications {
     val shown = mutableStateListOf<Notification>()
 
-    fun info(title: Strings.() -> String, content: (Strings.() -> String)? = null) =
-        add(Notification(NotificationKind.Information, title, content))
+    fun info(
+        title: Strings.() -> String,
+        actions: List<NotificationAction> = emptyList(),
+        content: (Strings.() -> String)? = null
+    ) =
+        add(Notification(NotificationKind.Information, title, content, actions))
 
     fun error(
         title: Strings.() -> String,

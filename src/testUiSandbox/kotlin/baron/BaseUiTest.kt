@@ -49,6 +49,9 @@ import baron.sync.cache.CacheContents
 import baron.themes.ThemeChoice
 import baron.toolWindow.ToolWindow
 import baron.toolWindow.dock.DockSide
+import baron.updates.GithubAsset
+import baron.updates.GithubRelease
+import baron.updates.GithubReleases
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -81,6 +84,8 @@ import kotlin.time.Duration.Companion.seconds
 abstract class BaseUiTest {
     @get:Rule
     val testName = TestName()
+    protected val downloads = mutableListOf<String>()
+    private var latestRelease = GithubRelease("v${AppVersion.VALUE}")
     private val keys = MemoryKeyStore()
     private val clipboard = MemoryClipboard()
     private val cacheFile get() = directory.resolve("infakt-cache.db")
@@ -278,6 +283,18 @@ abstract class BaseUiTest {
     protected fun ComposeUiTest.waitForNotification(text: String) =
         await(hasText(text, substring = true))
 
+    protected fun releasesVersion(version: String): String {
+        val url = "${GithubReleases.REPOSITORY}releases/download/v$version/baron-$version.zip"
+        latestRelease = GithubRelease("v$version", assets = listOf(GithubAsset("baron-$version.zip", url)))
+        return url
+    }
+
+    protected fun ComposeUiTest.downloadFromNotification() =
+        click(onNode(hasText(Language.Polish.strings.message("update.download"))))
+
+    protected fun ComposeUiTest.downloadFromStatusBar() =
+        click(onNodeWithTag("update.download"))
+
     protected fun ComposeUiTest.focusInvoice() =
         click(onNodeWithTag("invoice.editor"))
 
@@ -380,7 +397,9 @@ abstract class BaseUiTest {
                             costsFile,
                             emptyList(),
                             settings,
-                            scope
+                            scope,
+                            latestRelease = { latestRelease },
+                            browse = downloads::add
                         )
                     }.Content(onReset = {})
                 }

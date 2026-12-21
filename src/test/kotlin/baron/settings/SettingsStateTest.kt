@@ -1,6 +1,7 @@
 package baron.settings
 
 import baron.toolWindow.ToolWindow
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,5 +24,11 @@ class SettingsStateTest {
     fun `leaves the choices made for a known tool window`() {
         val saved = SettingsState(deepFilter = emptySet(), knownToolWindows = ToolWindow.entries.toSet())
         assertEquals(saved, saved.withNewToolWindows())
+    }
+
+    @Test
+    fun `checks for updates with the settings saved before the choice existed`() {
+        val saved = Json.decodeFromString<SettingsState>("""{"uiScale": 125, "smartPaste": true}""")
+        assertEquals(SettingsState(uiScale = 125, smartPaste = true, checkForUpdates = true), saved)
     }
 }

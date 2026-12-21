@@ -181,6 +181,7 @@ import baron.toolWindow.dock.DockSeparator
 import baron.ui.BaronIcons
 import baron.ui.Confirmation
 import baron.ui.Prompt
+import baron.updates.Updates
 import baron.usages.ServiceUsage.Companion.serviceUsages
 import baron.usages.UsageTabs
 import baron.usages.UsagesTree
@@ -352,6 +353,7 @@ fun App(
     sync: Sync,
     costs: CostSync,
     settings: Settings,
+    updates: Updates,
     focus: FocusTargets,
     menu: MainMenu,
     send: SendShortcut,
@@ -499,6 +501,7 @@ fun App(
     }
     val windowInfo = LocalWindowInfo.current
     LaunchedEffect(settings) { snapshotFlow { windowInfo.isWindowFocused }.collect { if (it) settings.reload() } }
+    LaunchedEffect(updates) { if (settings.preferences.checkForUpdates) updates.check(manual = false) }
     LaunchedEffect(sync) {
         while (true) {
             sync.syncChanges()
@@ -1231,6 +1234,7 @@ fun App(
             AppMenuBar(
                 sync,
                 settings,
+                updates,
                 menu,
                 canSaveAll = edited.isNotEmpty() && canSave,
                 onSaveAll = ::save,
@@ -1674,7 +1678,7 @@ fun App(
                 modifier = Modifier.weight(1f)
             )
             Divider(Orientation.Horizontal, Modifier.fillMaxWidth())
-            SyncStatusBar(sync, onSetApiKey = { apiKeyPrompt.open = true })
+            SyncStatusBar(sync, updates, onSetApiKey = { apiKeyPrompt.open = true })
             if (saving) {
                 fun answered() {
                     saving = false
@@ -1748,7 +1752,8 @@ fun App(
                     preferences.defaultNotes,
                     shops = preferences.shops,
                     smartPaste = preferences.smartPaste,
-                    onSave = { quantity, price, notes, shops, smartPaste ->
+                    checkForUpdates = preferences.checkForUpdates,
+                    onSave = { quantity, price, notes, shops, smartPaste, checkForUpdates ->
                         settings.prefer {
                             it.copy(
                                 defaultQuantity = quantity,
@@ -1757,7 +1762,8 @@ fun App(
                                 },
                                 defaultNotes = notes,
                                 shops = shops,
-                                smartPaste = smartPaste
+                                smartPaste = smartPaste,
+                                checkForUpdates = checkForUpdates
                             )
                         }
                         answered()

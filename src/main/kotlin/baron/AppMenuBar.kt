@@ -19,6 +19,7 @@ import baron.settings.Settings.Companion.UI_SCALES
 import baron.sync.Sync
 import baron.themes.ThemeChoice
 import baron.ui.BaronIcons
+import baron.updates.Updates
 import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.separator
 
@@ -26,6 +27,7 @@ import org.jetbrains.jewel.ui.component.separator
 fun AppMenuBar(
     sync: Sync,
     settings: Settings,
+    updates: Updates,
     menu: MainMenu,
     canSaveAll: Boolean,
     onSaveAll: () -> Unit,
@@ -105,6 +107,11 @@ fun AppMenuBar(
             selectableItem(selected = false, onClick = { close(); onResetLayout() }) {
                 Text(strings.message("settings.layout.reset"))
             }
+            selectableItem(
+                selected = false,
+                enabled = !updates.checking,
+                onClick = { close(); updates.check(manual = true) }
+            ) { Text(strings.message("update.check"), Modifier.testTag("menu.checkForUpdates")) }
             separator()
             selectableItem(selected = false, onClick = { close(); onSetApiKey() }) {
                 Text(strings.message("api.key.set"), Modifier.testTag("menu.setApiKey"))

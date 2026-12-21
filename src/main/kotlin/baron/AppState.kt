@@ -21,6 +21,10 @@ import baron.sync.cache.CacheContents
 import baron.themes.AppTheme
 import baron.toolWindow.FocusTargets
 import baron.toolWindow.ToolWindowLayout
+import baron.updates.GithubRelease
+import baron.updates.GithubReleases
+import baron.updates.Updates
+import baron.util.Browser
 import baron.util.PathManager
 import kotlinx.coroutines.CoroutineScope
 import java.nio.file.Files
@@ -32,9 +36,12 @@ class AppState(
     private val costsFile: Path,
     cachedCosts: List<CostRow>,
     val settings: Settings,
-    scope: CoroutineScope
+    scope: CoroutineScope,
+    latestRelease: () -> GithubRelease = GithubReleases::latest,
+    browse: (String) -> Boolean = Browser::open
 ) {
     val notifications = Notifications()
+    val updates = Updates(scope, notifications, latestRelease, browse)
     val apiKeyPrompt = ApiKeyPromptState()
     val costs = CostSync(costsFile, cachedCosts, scope)
     val sync = Sync(
@@ -67,6 +74,7 @@ class AppState(
                     sync,
                     costs,
                     settings,
+                    updates,
                     focus,
                     menu,
                     send,
