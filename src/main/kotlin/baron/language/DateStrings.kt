@@ -37,6 +37,12 @@ class DateStrings(
         }
             .getOrDefault(iso)
 
+    fun day(date: LocalDate): String =
+        date.format(
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withLocale(locale)
+        )
+
     fun elapsed(iso: String, today: LocalDate) =
         runCatching {
             val date = LocalDate.parse(iso)

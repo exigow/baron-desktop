@@ -9,11 +9,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import baron.cost.price.PricePoint
 import baron.cost.price.PriceSummary
+import baron.language.Strings.Companion.LocalStrings
 import baron.statistics.ChartFrame.Companion.OUTLINE
 import baron.statistics.ChartFrame.Companion.crisp
 import baron.statistics.ChartFrame.Companion.crispWidth
 import baron.statistics.ChartViewport.Companion.WIDEST_DAILY_MONTH
 import org.jetbrains.jewel.foundation.theme.JewelTheme
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
@@ -24,6 +26,7 @@ fun PriceChart(
     sources: (PricePoint) -> List<ChartSource>,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalStrings.current
     val contrast = JewelTheme.globalColors.text.normal
     val dark = JewelTheme.isDark
     val points = remember(series) {
@@ -41,7 +44,8 @@ fun PriceChart(
         val scale = PriceScale(points.map { it.second.price.toDouble() }, intervals)
         ChartAxis(scale.labels, scale.ticks.map(scale::fraction), null, scale::fraction)
     }
-    MonthChart(months, points, axis, modifier, WIDEST_DAILY_MONTH, monthLines = true) { frame, marked ->
+    val day = { place: Any -> (place as? LocalDate)?.let(strings.dates::day) }
+    MonthChart(months, points, axis, modifier, WIDEST_DAILY_MONTH, monthLines = true, day) { frame, marked ->
         val radius = 5.dp.toPx()
         val border = crispWidth(OUTLINE.toPx())
         val places = points.map { (_, point) ->

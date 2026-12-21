@@ -19,6 +19,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -58,6 +59,7 @@ import org.jetbrains.jewel.ui.typography
 import java.time.Month
 import java.time.YearMonth
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -69,6 +71,7 @@ fun MonthChart(
     modifier: Modifier = Modifier,
     widestMonth: Dp = WIDEST_MONTH,
     monthLines: Boolean = false,
+    placeLabel: (place: Any) -> String? = { null },
     content: DrawScope.(frame: ChartFrame, marked: Any?) -> List<ChartMark>
 ) {
     val strings = LocalStrings.current
@@ -186,11 +189,22 @@ fun MonthChart(
                 }
             }
             val mark = marked?.let(marks.drawn::getOrNull) ?: return@Canvas
+            val corner = CornerRadius(4.dp.toPx())
+            // important detail: the exact place of the mark, over the month names and never past either end
+            placeLabel(mark.place)?.takeIf { mark.area.center.x in left..size.width }
+                ?.let { measurer.measure(it, axisStyle.copy(color = tooltip.colors.content)) }
+                ?.let { label ->
+                    val box = Size(label.size.width + 2 * gap, lineHeight + gap - 1)
+                    val start = mark.area.center.x - box.width / 2
+                    val at = crisp(Rect(Offset(max(left, min(start, size.width - box.width)), bottom + 1), box))
+                    drawRoundRect(tooltip.colors.background, at.topLeft, at.size, corner)
+                    drawRoundRect(tooltip.colors.border, at.topLeft, at.size, corner, style = Stroke(1.dp.toPx()))
+                    drawText(label, topLeft = Offset(at.left + gap, bottom + gap / 2))
+                }
             val rows = marks.drawn.filter { it.place == mark.place }
                 .sortedBy { it.level }
             val inset = 8.dp.toPx()
             val swatch = 12.dp.toPx()
-            val corner = CornerRadius(4.dp.toPx())
             val labels = rows.map { measurer.measure(it.text, tooltipStyle) }
             val height = labels.first().size.height + inset
             val between = 2.dp.toPx()
