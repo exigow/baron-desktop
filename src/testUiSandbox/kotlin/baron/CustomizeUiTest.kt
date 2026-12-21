@@ -54,7 +54,7 @@ class CustomizeUiTest : BaseUiTest() {
         const val NARROWER = 100f
         const val SHORTER = 120f
         const val TOLERANCE = 2f
-        const val SCALE = 150
+        const val SCALE = 125
         const val FULL_SCALE = 100f
     }
 }
