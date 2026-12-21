@@ -46,21 +46,34 @@ data class IncomeSeries(
                     val month = runCatching { YearMonth.parse(inv.month) }.getOrNull()
                     parts(inv).takeIf { month != null }
                         .orEmpty()
-                        .map { (group, net) -> Triple(month!!, group, inv.currency to net) }
+                        .map { (group, net) -> Part(month!!, group, net, inv) }
                 }
-                .groupBy { it.third.first }
+                .groupBy { it.invoice.currency }
                 .entries.sortedByDescending { it.value.size }
                 .map { (currency, dated) ->
-                    val net = dated.groupBy({ it.first to it.second }, { it.third.second })
-                        .mapValues { it.value.sum() }
-                    val last = maxOf(dated.maxOf { it.first }, until)
+                    val byGroup = dated.groupBy { it.month to it.group }
+                    val last = maxOf(dated.maxOf { it.month }, until)
                     IncomeSeries(
                         currency,
-                        generateSequence(dated.minOf { it.first }) { it.plusMonths(1) }
+                        generateSequence(dated.minOf { it.month }) { it.plusMonths(1) }
                             .takeWhile { it <= last }
-                            .map { month -> MonthlyIncome(month, (0 until groups).map { net[month to it] ?: 0 }) }
+                            .map { month ->
+                                val inMonth = (0 until groups).map { byGroup[month to it].orEmpty() }
+                                MonthlyIncome(
+                                    month,
+                                    inMonth.map { group -> group.sumOf { it.net } },
+                                    inMonth.map { group -> group.mapTo(LinkedHashSet()) { it.invoice.id } }
+                                )
+                            }
                             .toList()
                     )
                 }
     }
+
+    private class Part(
+        val month: YearMonth,
+        val group: Int,
+        val net: Long,
+        val invoice: InvoiceRow
+    )
 }

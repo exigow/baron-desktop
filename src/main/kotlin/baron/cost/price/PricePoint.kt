@@ -1,9 +1,10 @@
 package baron.cost.price
 
 import java.math.BigDecimal
-import java.time.LocalDate
+import java.time.YearMonth
 
 data class PricePoint(
-    val date: LocalDate,
-    val price: BigDecimal
+    val month: YearMonth,
+    val price: BigDecimal,
+    val costs: List<String> = emptyList()
 )

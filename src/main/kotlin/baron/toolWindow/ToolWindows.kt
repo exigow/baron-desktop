@@ -98,11 +98,11 @@ import androidx.compose.foundation.gestures.Orientation as GestureOrientation
 
 object ToolWindows {
     val MIN_DOCK = 60.dp
-    val INITIAL_DOCK = 280.dp
+    val INITIAL_DOCK = 320.dp
     val MIN_DETAILS = 200.dp
     val HorizontalResize = PointerIcon(Cursor(Cursor.E_RESIZE_CURSOR))
     val STRIPE = 22.dp
-    val INITIAL_BOTTOM_DOCK = 280.dp
+    val INITIAL_BOTTOM_DOCK = 480.dp
     val MIN_DETAILS_HEIGHT = 120.dp
     val VerticalResize = PointerIcon(Cursor(Cursor.N_RESIZE_CURSOR))
     val TAB_UNDERLINE = 2.dp
@@ -530,7 +530,7 @@ fun StripeLabel(window: ToolWindow, modifier: Modifier = Modifier, iconRotation:
     ) {
         val icon = Modifier.size(13.dp)
             .rotate(iconRotation)
-        window.layered?.let { Icon(it, null, icon) } ?: Icon(window.icon, null, icon)
+        Icon(window.icon, null, icon)
         Spacer(Modifier.width(4.dp))
         Text(window.title(strings), fontSize = 12.sp, maxLines = 1, softWrap = false)
     }

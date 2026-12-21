@@ -21,6 +21,10 @@ class IncomeSeriesTest {
         assertEquals("PLN", series.currency)
         assertEquals(listOf(350L, 0L, 40L, 0L), series.months.map { it.net })
         assertEquals(YearMonth.of(2026, 1), series.months.first().month)
+        assertEquals(
+            listOf(setOf(1L, 2L), emptySet(), setOf(3L), emptySet()),
+            series.months.map { it.invoices.single() }
+        )
     }
 
     @Test

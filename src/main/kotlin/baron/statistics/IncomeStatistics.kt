@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,9 +23,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import baron.editor.editorBackground
 import baron.language.Strings.Companion.LocalStrings
+import baron.text.Currencies
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.InputFieldState
 import org.jetbrains.jewel.ui.component.Text
@@ -37,18 +37,21 @@ fun IncomeStatistics(
     income: List<IncomeSeries>?,
     names: List<String>,
     focusRequester: FocusRequester,
+    products: Boolean,
+    sources: (Set<Long>) -> List<ChartSource>,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
     val field = JewelTheme.textFieldStyle
     val fieldState = InputFieldState.of(enabled = true)
-    val background by field.colors.backgroundFor(fieldState)
+    val background = editorBackground()
     val border by field.colors.borderFor(fieldState)
     val shape = RoundedCornerShape(field.metrics.cornerSize)
+    val focus = Modifier.focusRequester(focusRequester)
+        .focusable()
     Box(
         modifier.fillMaxSize()
-            .focusRequester(focusRequester)
-            .focusable(), contentAlignment = Alignment.Center
+            .then(if (income.isNullOrEmpty()) focus else Modifier), contentAlignment = Alignment.Center
     ) {
         if (income.isNullOrEmpty()) {
             Text(
@@ -76,15 +79,24 @@ fun IncomeStatistics(
                                 .background(SeriesColors.of(index, JewelTheme.isDark), RoundedCornerShape(2.dp))
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(name, Modifier.widthIn(max = 240.dp), overflow = TextOverflow.Ellipsis, maxLines = 1)
+                        Text(name)
                     }
                 }
             }
-            income.forEach { series ->
-                Text(strings.message("statistics.income.title", "currency" to series.currency), maxLines = 1)
+            income.forEachIndexed { index, series ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val currency = Currencies.sign(series.currency)
+                    Text(strings.message("statistics.income.title", "currency" to currency), maxLines = 1)
+                    Spacer(Modifier.width(6.dp))
+                    val help =
+                        if (products) strings.message("statistics.income.help.products")
+                        else strings.message("statistics.income.help.clients")
+                    ChartHelp(help, Modifier.testTag("statistics.income.help"))
+                }
                 IncomeChart(
                     series,
-                    Modifier.weight(1f)
+                    sources,
+                    (if (index == 0) focus else Modifier).weight(1f)
                         .fillMaxWidth()
                         .padding(vertical = 8.dp)
                         .background(background, shape)

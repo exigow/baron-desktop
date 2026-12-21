@@ -295,7 +295,7 @@ fun FileTreeIcon(item: TreeItem, edited: Boolean, modifier: Modifier = Modifier)
         is ClientLeaf -> ClientIcon(edited, modifier)
         is ProductLeaf -> ProductIcon(edited, modifier)
         is CostLeaf -> CostIcon(item.cost, modifier)
-        is GoodLeaf -> Icon(BaronIcons.CostFile, null, modifier)
+        is GoodLeaf -> Icon(BaronIcons.Invoice, null, modifier)
         is WarningLeaf -> Icon(
             if (item.warning.severity == Severity.Error) BaronIcons.Error else BaronIcons.Warning,
             null,

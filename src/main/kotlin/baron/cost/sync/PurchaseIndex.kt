@@ -28,7 +28,7 @@ class PurchaseIndex(
         val started = TimeSource.Monotonic.markNow()
         val purchases = costs.flatMap { cost ->
             val xml = invoices[cost.uuid] ?: return@flatMap emptyList()
-            runCatching { Purchases.of(cost.sellerTaxCode, cost.date, FaParser.parse(xml)) }
+            runCatching { Purchases.of(cost.sellerTaxCode, cost.date, FaParser.parse(xml), cost.uuid) }
                 .getOrDefault(emptyList())
         }
         LOG.info(

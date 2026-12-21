@@ -92,6 +92,7 @@ import baron.invoice.InvoiceCaret.clientLineStart
 import baron.invoice.InvoiceCaret.serviceLineStart
 import baron.invoice.InvoiceEdits
 import baron.invoice.InvoiceField
+import baron.invoice.InvoiceField.Companion.editedDate
 import baron.invoice.InvoiceIcon
 import baron.invoice.InvoiceRow
 import baron.invoice.InvoiceText.CLIENT_ROW
@@ -156,8 +157,10 @@ import baron.settings.apiKey.ApiKeyPromptState
 import baron.statistics.IncomeSeries.Companion.clientIncome
 import baron.statistics.IncomeSeries.Companion.productIncome
 import baron.statistics.IncomeSeries.Companion.seriesGroups
+import baron.statistics.ChartSource
 import baron.statistics.IncomeStatistics
 import baron.statistics.PriceStatistics
+import baron.statistics.SeriesColors
 import baron.statistics.StatisticsTabs
 import baron.sync.Drafts
 import baron.sync.InvoiceCommit
@@ -603,7 +606,9 @@ fun App(
     val statisticsGroups = remember(statisticsTabs.active) {
         statisticsTabs.active?.let(::seriesGroups)
     }
-    val priceTarget = statisticsTabs.active?.singleOrNull() as? PriceTarget
+    val priceTargets = statisticsTabs.active?.filterIsInstance<PriceTarget>()
+        ?.takeIf { it.isNotEmpty() }
+        ?.take(SeriesColors.SIZE)
     val purchases by produceState<List<Purchase>?>(null, costs.costs) { value = costs.purchases() }
     val goods = remember(purchases) { purchases?.let(Goods::of) }
     val sellerNames = remember(costs.costs) {
@@ -613,8 +618,8 @@ fun App(
     val goodNodes = remember(goods, sellerNames) { goodNodes(goods.orEmpty(), sellerNames) }
     val goodsList = rememberLazyListState()
     val goodsTree = rememberTreeState(goodsList)
-    val prices = remember(purchases, priceTarget) {
-        priceTarget?.let { target -> purchases?.let { PriceSummary.of(it, target.product) } }
+    val prices = remember(purchases, priceTargets) {
+        priceTargets?.let { targets -> purchases?.let { bought -> targets.mapNotNull { PriceSummary.of(bought, it) } } }
     }
     val income = remember(statisticsGroups, invoices, productsById) {
         statisticsGroups?.let { groups ->
@@ -1532,7 +1537,7 @@ fun App(
                                 window in preferences.deepFilter,
                                 window !in preferences.hiddenCounts,
                                 focus.goods,
-                                onShowStatistics = { targets -> targets.forEach { showStatistics(listOf(it)) } }
+                                onShowStatistics = ::showStatistics
                             )
 
                             ToolWindow.Usages -> UsagesTree(
@@ -1564,16 +1569,25 @@ fun App(
                                 }
                             )
 
-                            ToolWindow.Statistics -> if (priceTarget != null) {
+                            ToolWindow.Statistics -> if (priceTargets != null) {
                                 PriceStatistics(
                                     prices,
-                                    priceTarget.name,
+                                    sellerNames,
                                     loading = purchases == null,
                                     costs.costs.count { it.loaded },
                                     costs.costs.count { it.pending },
                                     costs.itemsPausedUntil,
                                     YearMonth.now(),
-                                    focus.statistics
+                                    focus.statistics,
+                                    sources = { point ->
+                                        point.costs.mapNotNull { costsById[CostTab(it)] }
+                                            .sortedBy { it.date }
+                                            .map { cost ->
+                                                ChartSource("${cost.title} (${editedDate(cost.date)})") {
+                                                    tabs.open(listOf(CostTab(cost.uuid)))
+                                                }
+                                            }
+                                    }
                                 )
                             } else IncomeStatistics(
                                 income,
@@ -1583,7 +1597,19 @@ fun App(
                                             ?.let(::tabTitle)
                                             ?: strings.message("statistics.other")
                                     },
-                                focus.statistics
+                                focus.statistics,
+                                products = statisticsGroups.orEmpty()
+                                    .flatten()
+                                    .none { it is ClientTab },
+                                sources = { shown ->
+                                    shown.mapNotNull(invoicesById::get)
+                                        .sortedBy { it.date }
+                                        .map { inv ->
+                                            ChartSource("${tabTitle(inv.id)} (${editedDate(inv.date)})") {
+                                                showInvoice(inv)
+                                            }
+                                        }
+                                }
                             )
 
                             ToolWindow.Warnings -> WarningsTree(

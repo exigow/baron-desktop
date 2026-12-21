@@ -1,27 +1,36 @@
 package baron.cost.price
 
+import baron.text.Currencies
 import java.math.MathContext
 import java.time.LocalDate
+import java.time.YearMonth
 
 data class PriceSummary(
-    val product: CostProduct,
+    val target: PriceTarget,
     val points: List<PricePoint>
 ) {
+    val unit get() = "${Currencies.sign(target.product.currency)}/${target.product.unit}"
+
     companion object {
-        // important detail: the points leave out what a correction takes back, so a corrected price is a new point
-        fun of(purchases: List<Purchase>, product: CostProduct): PriceSummary? {
-            val points = purchases.filter { it.product == product && it.bought }
+        // important detail: a month's price is what was paid for a unit, its net spend over its quantity,
+        // important detail: so a big delivery weighs more than a top-up and a correction moves the month it is in
+        fun of(purchases: List<Purchase>, target: PriceTarget): PriceSummary? {
+            val points = purchases.filter { it.product == target.product }
                 .mapNotNull { purchase ->
-                    runCatching { LocalDate.parse(purchase.date) }.getOrNull()
+                    runCatching { YearMonth.from(LocalDate.parse(purchase.date)) }.getOrNull()
                         ?.let { it to purchase }
                 }
                 .groupBy({ it.first }, { it.second })
                 .toSortedMap()
-                .map { (date, day) ->
-                    val quantity = day.sumOf { it.quantity }
-                    PricePoint(date, day.sumOf { it.net }.divide(quantity, MathContext.DECIMAL64))
+                .mapNotNull { (month, bought) ->
+                    val quantity = bought.sumOf { it.quantity }
+                    val costs = bought.map { it.cost }
+                        .filter { it.isNotEmpty() }
+                        .distinct()
+                    if (quantity.signum() <= 0) null
+                    else PricePoint(month, bought.sumOf { it.net }.divide(quantity, MathContext.DECIMAL64), costs)
                 }
-            return PriceSummary(product, points).takeIf { points.isNotEmpty() }
+            return PriceSummary(target, points).takeIf { points.isNotEmpty() }
         }
     }
 }

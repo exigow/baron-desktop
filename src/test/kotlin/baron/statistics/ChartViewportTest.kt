@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 
 class ChartViewportTest {
     private val fitted =
-        ChartViewport(months = 100, width = 1000f, fit = 72f, widest = 120f, zoomed = null, scrolled = 0f)
+        ChartViewport(months = 100, width = 1000f, widest = 120f, zoomed = null, scrolled = 0f)
 
     @Test
     fun `fits every month until zoomed`() {
@@ -33,9 +33,11 @@ class ChartViewportTest {
     }
 
     @Test
-    fun `does not stretch a few months over the whole chart`() {
-        val few = ChartViewport(months = 3, width = 1000f, fit = 72f, widest = 120f, zoomed = null, scrolled = 0f)
-        assertEquals(72f, few.slot)
-        assertEquals(0..2, few.visible)
+    fun `spreads a few months over the whole chart`() {
+        val few = ChartViewport(months = 4, width = 1000f, widest = 720f, zoomed = null, scrolled = 0f)
+        assertEquals(250f, few.slot)
+        assertEquals(0..3, few.visible)
+        assertNull(few.zoomed)
+        assertEquals(720f, few.zoom(factor = 100f, at = 0f).slot)
     }
 }

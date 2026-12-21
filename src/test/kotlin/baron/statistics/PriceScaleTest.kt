@@ -8,15 +8,22 @@ class PriceScaleTest {
     @Test
     fun `fits the axis to the prices instead of starting at zero`() {
         val scale = PriceScale(listOf(18.9, 21.1), intervals = 4)
-        assertEquals(listOf("18.00", "19.00", "20.00", "21.00", "22.00"), labels(scale))
+        assertEquals(listOf("18", "19", "20", "21", "22"), labels(scale))
         assertEquals(0.5f, scale.fraction(20.0), 0.001f)
     }
 
     @Test
     fun `draws an axis around a price that never changed`() {
         val scale = PriceScale(listOf(61.48, 61.48, 61.48), intervals = 4)
-        assertEquals(listOf("58.00", "60.00", "62.00", "64.00", "66.00"), labels(scale))
+        assertEquals(listOf("58", "60", "62", "64", "66"), labels(scale))
         assertEquals(0.435f, scale.fraction(61.48), 0.001f)
+    }
+
+    @Test
+    fun `steps by halves and tenths rather than by fifths`() {
+        assertEquals(listOf("13.0", "13.5", "14.0", "14.5", "15.0"), labels(PriceScale(listOf(13.1, 14.9), 9)))
+        assertEquals(listOf("0.30", "0.35", "0.40", "0.45"), labels(PriceScale(listOf(0.31, 0.44), 7)))
+        assertEquals(listOf("12", "14", "16", "18"), labels(PriceScale(listOf(12.5, 17.5), 3)))
     }
 
     @Test
@@ -37,5 +44,5 @@ class PriceScaleTest {
     }
 
     private fun labels(scale: PriceScale) =
-        scale.ticks.map { "%.2f".format(it) }
+        scale.labels
 }

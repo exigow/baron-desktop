@@ -9,4 +9,4 @@ import org.jetbrains.jewel.ui.component.Icon
 
 @Composable
 fun CostIcon(cost: CostRow?, modifier: Modifier = Modifier) =
-    Icon(BaronIcons.CostFile, null, if (cost?.pending == true) modifier.alpha(DRAFT_ALPHA) else modifier)
+    Icon(BaronIcons.Invoice, null, if (cost?.pending == true) modifier.alpha(DRAFT_ALPHA) else modifier)

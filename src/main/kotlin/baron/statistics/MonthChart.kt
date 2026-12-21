@@ -17,27 +17,43 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.rememberCursorPositionProvider
+import baron.actions.menu.SubmenuTitle
 import baron.language.Strings.Companion.LocalStrings
+import baron.statistics.ChartFrame.Companion.crisp
+import baron.statistics.ChartViewport.Companion.WIDEST_MONTH
 import baron.statistics.ChartViewport.Companion.ZOOM_STEP
 import baron.statistics.IncomeScale.Companion.intervals
 import baron.statistics.IncomeScale.Companion.monthLabelStep
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.HorizontalScrollbar
+import org.jetbrains.jewel.ui.component.PopupMenu
+import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.theme.menuStyle
+import org.jetbrains.jewel.ui.theme.tooltipStyle
+import org.jetbrains.jewel.ui.typography
 import java.time.Month
 import java.time.YearMonth
 import kotlin.math.max
@@ -50,13 +66,11 @@ fun MonthChart(
     key: Any,
     axis: (intervals: Int) -> ChartAxis,
     modifier: Modifier = Modifier,
-    fitMonth: Dp = 72.dp,
-    widestMonth: Dp = 120.dp,
-    content: DrawScope.(ChartFrame) -> Unit
+    content: DrawScope.(frame: ChartFrame, marked: Any?) -> List<ChartMark>
 ) {
     val strings = LocalStrings.current
     val measurer = rememberTextMeasurer()
-    val axisStyle = JewelTheme.defaultTextStyle.copy(fontSize = 11.sp, color = JewelTheme.globalColors.text.info)
+    val axisStyle = JewelTheme.defaultTextStyle.copy(color = JewelTheme.globalColors.text.info)
     val grid = JewelTheme.menuStyle.colors.itemColors.separator
     val density = LocalDensity.current
     var area by remember { mutableStateOf(IntSize.Zero) }
@@ -64,29 +78,51 @@ fun MonthChart(
     val currentAxis by rememberUpdatedState(axis)
     val scale = remember(key, intervals) { currentAxis(intervals) }
     val tickLabels = remember(scale, measurer, axisStyle) { scale.labels.map { measurer.measure(it, axisStyle) } }
-    val monthLabels = remember(measurer, axisStyle, strings) {
-        Month.entries.associateWith { measurer.measure(strings.dates.monthShort(it), axisStyle) }
-    }
-    val yearLabels = remember(months, measurer, axisStyle) {
-        months.map { it.year }
-            .distinct()
-            .associateWith { measurer.measure(it.toString(), axisStyle) }
+    val monthLabels = remember(months, measurer, axisStyle, strings) {
+        months.associateWith { measurer.measure("${strings.dates.monthShort(it.month)} ${it.year}", axisStyle) }
     }
     val gap = with(density) { 6.dp.toPx() }
-    val fit = with(density) { fitMonth.toPx() }
-    val widest = with(density) { widestMonth.toPx() }
+    val widest = with(density) { WIDEST_MONTH.toPx() }
     val left = tickLabels.maxOf { it.size.width } + gap
     var zoomed by remember(months) { mutableStateOf<Float?>(null) }
     var scrolled by remember(months) { mutableFloatStateOf(0f) }
     fun viewport(width: Float) =
-        ChartViewport(months.size, (width - left).coerceAtLeast(1f), fit, widest, zoomed, scrolled)
+        ChartViewport(months.size, (width - left).coerceAtLeast(1f), widest, zoomed, scrolled)
+    val reach = with(density) { 24.dp.toPx() }
+    // important detail: half a month to each side, so the mark never drops between two neighbouring months
+    fun within() =
+        max(reach, viewport(area.width.toFloat()).slot / 2)
+
     val pan = rememberScrollableState { delta ->
         val before = viewport(area.width.toFloat()).scroll
         scrolled = viewport(area.width.toFloat()).pan(-delta).scroll
         before - scrolled
     }
+    val marks = remember { ChartMarks() }
+    var marked by remember(key) { mutableStateOf<Int?>(null) }
+    var menu by remember(key) { mutableStateOf<Int?>(null) }
+    val tooltip = JewelTheme.tooltipStyle
+    val tooltipStyle = JewelTheme.typography.h3TextStyle.copy(tooltip.colors.content, fontWeight = FontWeight.Normal)
+    val keys = Modifier.onKeyEvent {
+        if (it.type != KeyEventType.KeyDown) return@onKeyEvent false
+        when (it.key) {
+            Key.DirectionLeft, Key.DirectionRight -> {
+                marked = marks.next(marked, forward = it.key == Key.DirectionRight)
+                val at = marked?.let { index -> marks.drawn[index].area.center.x }
+                if (at != null && at !in left..area.width.toFloat()) {
+                    val edge = if (at < left) left else area.width.toFloat()
+                    scrolled = viewport(area.width.toFloat()).pan(at - edge + if (at < left) -reach else reach).scroll
+                }
+                marked != null
+            }
+
+            Key.Enter, Key.NumPadEnter -> (marked != null).also { menu = marked }
+            Key.Escape -> (marked != null).also { marked = null }
+            else -> false
+        }
+    }
     val scrollbar = remember(months) { ChartScrollbarAdapter({ viewport(area.width.toFloat()) }) { scrolled = it } }
-    Box(modifier) {
+    Box(keys.then(modifier)) {
         Canvas(
             Modifier.fillMaxSize()
                 .padding(8.dp)
@@ -99,15 +135,24 @@ fun MonthChart(
                     scrolled = next.scroll
                     change.consume()
                 }
-                .pointerInput(months, left, fit, widest) {
+                .pointerInput(months, left, widest) {
                     detectDragGestures { _, dragged ->
                         scrolled = viewport(size.width.toFloat()).pan(-dragged.x).scroll
                     }
                 }
+                .onPointerEvent(PointerEventType.Move) {
+                    if (menu == null) marked = marks.at(it.changes.first().position, within())
+                }
+                .onPointerEvent(PointerEventType.Exit) { if (menu == null) marked = null }
+                .onPointerEvent(PointerEventType.Press) {
+                    if (!it.buttons.isSecondaryPressed) return@onPointerEvent
+                    marked = marks.at(it.changes.first().position, within())
+                    menu = marked
+                }
         ) {
             val lineHeight = tickLabels.first().size.height
             val top = lineHeight / 2f
-            val bottom = size.height - 2 * lineHeight - gap
+            val bottom = size.height - lineHeight - gap
             if (bottom <= top || size.width <= left) return@Canvas
             val view = viewport(size.width)
             val slot = view.slot
@@ -116,40 +161,75 @@ fun MonthChart(
             scale.fractions.forEachIndexed { i, fraction ->
                 val label = tickLabels[i]
                 val y = frame.y(fraction)
-                drawLine(grid, Offset(left, y), Offset(size.width, y))
+                drawLine(grid, Offset(left, crisp(y)), Offset(size.width, crisp(y)))
                 drawText(label, topLeft = Offset(left - gap - label.size.width, y - lineHeight / 2f))
             }
-            clipRect(left = left) { content(frame) }
-            scale.baseline?.let { drawLine(grid, Offset(left, frame.y(it)), Offset(size.width, frame.y(it))) }
+            clipRect(left = left) {
+                view.visible.filter { it > 0 && months[it].month == Month.JANUARY }
+                    .map { crisp(frame.x(it, 0f)) }
+                    .forEach { drawLine(grid, Offset(it, top), Offset(it, bottom)) }
+            }
+            scale.baseline?.let { crisp(frame.y(it)) }
+                ?.let { drawLine(grid, Offset(left, it), Offset(size.width, it)) }
+            val place = marked?.let(marks.drawn::getOrNull)?.place
+            clipRect(left = left) { marks.drawn = content(frame, place) }
             val every = monthLabelStep(slot, monthLabels.values.maxOf { it.size.width } + gap)
-            val first = view.visible.first
-            val nextJanuary = (first + 1..months.lastIndex).firstOrNull { months[it].month == Month.JANUARY }
-            var free = 0f
             clipRect(left = left) {
                 view.visible.forEach { i ->
                     val month = months[i]
-                    val center = origin + slot * i + slot / 2
-                    val name = monthLabels.getValue(month.month)
-                    if (every != null && (month.monthValue - 1) % every == 0) {
-                        drawText(name, topLeft = Offset(center - name.size.width / 2f, bottom + gap / 2))
-                    }
-                    val year = yearLabels.getValue(month.year)
-                    val x = if (i == first) max(center - year.size.width / 2f, left) else center - year.size.width / 2f
-                    val starts = when {
-                        month.month == Month.JANUARY -> true
-                        i != first -> false
-                        nextJanuary == null -> true
-                        else -> {
-                            val january = origin + slot * nextJanuary + slot / 2 - year.size.width / 2f
-                            january >= x + year.size.width + gap
-                        }
-                    }
-                    if (!starts || x < free) return@forEach
-                    drawText(year, topLeft = Offset(x, bottom + gap / 2 + lineHeight))
-                    free = x + year.size.width + gap
+                    if (every == null || (month.monthValue - 1) % every != 0) return@forEach
+                    val name = monthLabels.getValue(month)
+                    drawText(name, topLeft = Offset(frame.x(i) - name.size.width / 2f, bottom + gap / 2))
                 }
             }
+            val mark = marked?.let(marks.drawn::getOrNull) ?: return@Canvas
+            val rows = marks.drawn.filter { it.place == mark.place }
+                .sortedBy { it.level }
+            val inset = 8.dp.toPx()
+            val swatch = 12.dp.toPx()
+            val corner = CornerRadius(4.dp.toPx())
+            val labels = rows.map { measurer.measure(it.text, tooltipStyle) }
+            val height = labels.first().size.height + inset
+            val between = 2.dp.toPx()
+            // important detail: each value sits at its own height, pushed apart where they would overlap
+            val tops = rows.runningFold(Float.NEGATIVE_INFINITY) { above, row ->
+                max(row.level - height / 2, above + height + between)
+            }
+                .drop(1)
+            val lift = max(0f, tops.last() + height - bottom)
+            val boxes = labels.map { Size(swatch + it.size.width + 3 * inset, height) }
+            // important detail: all of them go to one side, the right unless the widest would not fit there
+            val onRight = mark.area.right + gap + boxes.maxOf { it.width } <= size.width
+            rows.forEachIndexed { i, row ->
+                val box = boxes[i]
+                val at = Offset(
+                    if (onRight) row.area.right + gap else max(0f, row.area.left - gap - box.width),
+                    max(0f, tops[i] - lift)
+                )
+                drawRoundRect(tooltip.colors.background, at, box, corner)
+                drawRoundRect(tooltip.colors.border, at, box, corner, style = Stroke(1.dp.toPx()))
+                drawRoundRect(
+                    row.color,
+                    Offset(at.x + inset, at.y + (height - swatch) / 2),
+                    Size(swatch, swatch),
+                    CornerRadius(2.dp.toPx())
+                )
+                drawText(labels[i], topLeft = Offset(at.x + 2 * inset + swatch, at.y + inset / 2))
+            }
         }
+        menu?.let(marks.drawn::getOrNull)
+            ?.let { mark ->
+                PopupMenu(
+                    onDismissRequest = { menu = null; true },
+                    popupPositionProvider = rememberCursorPositionProvider()
+                ) {
+                    submenu(submenu = {
+                        mark.sources().forEach { source ->
+                            selectableItem(false, onClick = { menu = null; source.open() }) { Text(source.title) }
+                        }
+                    }) { SubmenuTitle(strings.message("chart.usages.open")) }
+                }
+            }
         if (viewport(area.width.toFloat()).zoomed != null) {
             HorizontalScrollbar(
                 pan,

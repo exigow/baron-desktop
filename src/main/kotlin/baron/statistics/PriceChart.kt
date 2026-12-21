@@ -4,40 +4,64 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import baron.cost.price.PricePoint
-import baron.statistics.PriceChart.HALF_DAY
-import baron.statistics.PriceChart.WIDEST_MONTH
+import baron.cost.price.PriceSummary
+import baron.statistics.ChartFrame.Companion.OUTLINE
+import baron.statistics.ChartFrame.Companion.crisp
+import baron.statistics.ChartFrame.Companion.crispWidth
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
-object PriceChart {
-    const val HALF_DAY = 0.5f
-    val WIDEST_MONTH = 720.dp
-}
-
 @Composable
-fun PriceChart(points: List<PricePoint>, until: YearMonth, modifier: Modifier = Modifier) {
-    val color = SeriesColors.of(0, JewelTheme.isDark)
-    val first = remember(points) { YearMonth.from(points.first().date) }
+fun PriceChart(
+    series: List<PriceSummary>,
+    until: YearMonth,
+    sources: (PricePoint) -> List<ChartSource>,
+    modifier: Modifier = Modifier
+) {
+    val contrast = JewelTheme.globalColors.text.normal
+    val dark = JewelTheme.isDark
+    val points = remember(series) {
+        series.flatMapIndexed { index, prices -> prices.points.map { index to it } }
+            .sortedBy { it.second.month }
+    }
+    val first = remember(points) { points.first().second.month }
     val months = remember(points, until) {
-        val last = maxOf(YearMonth.from(points.last().date), until)
+        val last = maxOf(points.last().second.month, until)
         generateSequence(first) { it.plusMonths(1) }
             .takeWhile { it <= last }
             .toList()
     }
     val axis = { intervals: Int ->
-        val scale = PriceScale(points.map { it.price.toDouble() }, intervals)
-        ChartAxis(scale.ticks.map { "%.2f".format(it) }, scale.ticks.map(scale::fraction), null, scale::fraction)
+        val scale = PriceScale(points.map { it.second.price.toDouble() }, intervals)
+        ChartAxis(scale.labels, scale.ticks.map(scale::fraction), null, scale::fraction)
     }
-    MonthChart(months, points, axis, modifier, Dp.Infinity, WIDEST_MONTH) { frame ->
-        val places = points.map { point ->
-            val month = ChronoUnit.MONTHS.between(first, YearMonth.from(point.date)).toInt()
-            val part = (point.date.dayOfMonth - HALF_DAY) / point.date.lengthOfMonth()
-            Offset(frame.x(month, part), frame.y(point.price.toDouble()))
+    MonthChart(months, points, axis, modifier) { frame, marked ->
+        val radius = 5.dp.toPx()
+        val border = crispWidth(OUTLINE.toPx())
+        val places = points.map { (_, point) ->
+            Offset(frame.x(ChronoUnit.MONTHS.between(first, point.month).toInt()), frame.y(point.price.toDouble()))
         }
-        places.forEach { drawCircle(color, 4.dp.toPx(), it) }
+        points.indexOfFirst { it.second.month == marked }
+            .let(places::getOrNull)
+            ?.let { crisp(it.x) }
+            ?.let { drawLine(contrast, Offset(it, frame.top), Offset(it, frame.bottom), border) }
+        points.indices.groupBy { points[it].first }
+            .forEach { (index, own) ->
+                val line = SeriesColors.of(index, dark)
+                own.zipWithNext()
+                    .forEach { (from, to) -> drawLine(line, places[from], places[to], radius / 2) }
+            }
+        points.mapIndexed { i, (index, point) ->
+            val color = SeriesColors.of(index, dark)
+            drawCircle(color, radius, places[i])
+            if (marked == point.month) drawCircle(contrast, radius + border / 2, places[i], style = Stroke(border))
+            val area = Rect(places[i], 2 * radius)
+            ChartMark.of(area, point.price, color, point.month) { sources(point) }
+        }
     }
 }
