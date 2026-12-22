@@ -52,7 +52,7 @@ class CacheMeta(private val db: Connection) {
     }
 
     companion object {
-        private const val SYNCED_AT = "synced_at"
+        const val SYNCED_AT = "synced_at"
         private const val CLIENTS_SYNCED_AT = "clients_synced_at"
         private const val RECONCILED_AT = "reconciled_at"
         private const val ACCOUNT = "account"

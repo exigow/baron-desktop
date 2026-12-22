@@ -55,13 +55,12 @@ class Cache private constructor(private val db: Connection) : AutoCloseable {
             .use { rs -> rs.getInt(1) }
 
     private fun createSchema() {
-        val outdated = schemaVersion() != SCHEMA_VERSION
+        val version = schemaVersion()
+        val outdated = version !in REFETCHED_VERSION..SCHEMA_VERSION
         db.createStatement()
             .use {
-                if (outdated) {
-                    for (table in TABLES + META) it.executeUpdate("DROP TABLE IF EXISTS $table")
-                    it.executeUpdate("PRAGMA user_version = $SCHEMA_VERSION")
-                }
+                if (outdated) for (table in TABLES + META) it.executeUpdate("DROP TABLE IF EXISTS $table")
+                if (version != SCHEMA_VERSION) it.executeUpdate("PRAGMA user_version = $SCHEMA_VERSION")
                 for (table in TABLES) {
                     it.executeUpdate(
                         "CREATE TABLE IF NOT EXISTS $table (id INTEGER PRIMARY KEY, json TEXT NOT NULL, " +
@@ -69,6 +68,9 @@ class Cache private constructor(private val db: Connection) : AutoCloseable {
                     )
                 }
                 it.executeUpdate("CREATE TABLE IF NOT EXISTS $META (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+                if (version == REFETCHED_VERSION) {
+                    it.executeUpdate("DELETE FROM $META WHERE key = '${CacheMeta.SYNCED_AT}'")
+                }
             }
     }
 
@@ -78,7 +80,8 @@ class Cache private constructor(private val db: Connection) : AutoCloseable {
         const val CLIENTS = "clients"
         val TABLES = listOf(INVOICES, PRODUCTS, CLIENTS)
         private const val META = "meta"
-        private const val SCHEMA_VERSION = 1
+        private const val SCHEMA_VERSION = 2
+        private const val REFETCHED_VERSION = 1
 
         fun open(file: Path): Cache =
             Cache(DriverManager.getConnection("jdbc:sqlite:$file")).apply { createSchema() }

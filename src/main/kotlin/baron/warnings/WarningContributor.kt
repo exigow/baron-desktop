@@ -35,7 +35,8 @@ interface WarningContributor<in C> {
             UnknownClientWarning,
             AmbiguousClientWarning,
             DuplicateNumberWarning,
-            PaymentTermWarning
+            PaymentTermWarning,
+            UnknownPaymentMethodWarning
         )
         val CLIENT: List<WarningContributor<ClientContext>> = listOf(
             MissingTaxCodeWarning,

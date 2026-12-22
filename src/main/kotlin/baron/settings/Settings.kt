@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import baron.invoice.InvoiceText.GROSZE_PER_ZLOTY
+import baron.invoice.PaymentMethods
 import baron.invoice.paste.SmartPaste
 import baron.invoice.service.Shops
 import baron.language.Language
@@ -35,6 +36,7 @@ class Settings(
         preferences = preferencesFile.state
         currentTheme = preferences.theme
         Shops.enabled = preferences.shops
+        PaymentMethods.language = language
         SmartPaste.enabled = preferences.smartPaste
         if (!preferencesFile.path.exists()) preferencesFile.save(force = true)
     }
@@ -77,6 +79,7 @@ class Settings(
         preferences = preferencesFile.state
         currentTheme = preferences.theme
         Shops.enabled = preferences.shops
+        PaymentMethods.language = language
         SmartPaste.enabled = preferences.smartPaste
     }
 

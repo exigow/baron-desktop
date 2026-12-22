@@ -12,6 +12,8 @@ data class InfaktInvoiceRequest(
     val saleDate: String? = null,
     @SerialName("payment_date")
     val paymentDate: String? = null,
+    @SerialName("payment_method")
+    val paymentMethod: String? = null,
     @SerialName("client_id")
     val clientId: Long? = null,
     val notes: String? = null,

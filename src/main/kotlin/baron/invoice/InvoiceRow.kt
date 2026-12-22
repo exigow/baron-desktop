@@ -23,7 +23,8 @@ data class InvoiceRow(
     val clientData: ClientRow? = null,
     val saleDate: String = "",
     val notes: String = "",
-    val ksefNumber: String = ""
+    val ksefNumber: String = "",
+    val paymentMethod: String = ""
 ) {
     val proforma get() = kind == PROFORMA
     val draft get() = status == "draft"

@@ -30,6 +30,8 @@ import baron.invoice.InvoiceText.invoiceClientOf
 import baron.invoice.InvoiceText.notesOf
 import baron.invoice.InvoiceText.numberOf
 import baron.invoice.InvoiceText.serviceLines
+import baron.invoice.PaymentMethods.isOffered
+import baron.invoice.PaymentMethods.methodCell
 import baron.invoice.service.Shops
 import baron.invoice.service.Shops.sentText
 import baron.product.ProductRow
@@ -37,6 +39,7 @@ import baron.sync.cache.Cache
 import baron.sync.conflict.InvoiceConflict
 import baron.sync.error.RejectedInvoiceError
 import baron.sync.error.RejectedRowError
+import baron.sync.error.UnknownPaymentMethodError
 import baron.sync.error.UnknownTaxRateError
 import baron.sync.error.UnresolvedClientError
 import java.nio.file.Path
@@ -134,12 +137,15 @@ object SyncCommit {
                     taxSymbol = taxSymbol
                 )
             }
+        val method = cells[InvoiceField.PaymentMethod].orEmpty()
+        if (!isOffered(method, inv.paymentMethod)) throw UnknownPaymentMethodError(inv, numberOf(edit.text), method)
         val new = inv.id < 0
         return InfaktInvoiceRequest(
             number = value(InvoiceField.Number),
             invoiceDate = value(InvoiceField.IssueDate),
             saleDate = value(InvoiceField.SaleDate),
             paymentDate = value(InvoiceField.PaymentDate),
+            paymentMethod = value(InvoiceField.PaymentMethod),
             clientId = changedClient(inv, edit, clients, newClients),
             notes = value(InvoiceField.Notes),
             kind = inv.kind.takeIf { new },
@@ -178,9 +184,12 @@ object SyncCommit {
         return net + (net * (taxSymbol.toIntOrNull() ?: 0) / PERCENT).roundToLong()
     }
 
-    private fun conflict(inv: InvoiceRow, edit: Edit, remote: InfaktInvoice?): InvoiceConflict? =
-        if (remote != null && detailsText(invoiceRow(remote)) == edit.base) null
-        else InvoiceConflict(inv, remote)
+    private fun conflict(inv: InvoiceRow, edit: Edit, remote: InfaktInvoice?): InvoiceConflict? {
+        // important detail: a base without a payment method was stored before the methods were cached.
+        val saved = remote?.let(::invoiceRow)
+            ?.let { if (methodCell(edit.base).isEmpty()) it.copy(paymentMethod = "") else it }
+        return if (saved != null && detailsText(saved) == edit.base) null else InvoiceConflict(inv, remote)
+    }
 
     private fun changedClient(inv: InvoiceRow, edit: Edit, clients: ClientReference, newClients: Set<Long>): Long? {
         val id = clients.resolve(inv, invoiceClientOf(edit.text), edit.client)

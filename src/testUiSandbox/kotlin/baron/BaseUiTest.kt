@@ -718,7 +718,7 @@ abstract class BaseUiTest {
 
     private companion object {
         const val SANDBOX_TIMEOUT = 30_000L
-        const val QUANTITY_CELL = 6
+        const val QUANTITY_CELL = 7
         const val DOCK_GROUPS = 4
         const val FRAME_MILLIS = 1000L / Recording.FRAMES_PER_SECOND
         const val HOLD_FRAMES = 8

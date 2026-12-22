@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 
 class ShopsTest {
     private val text =
-        "1\n\t\t\nJan\nSchab\t2\tkg\t28.90\t5\t\nKura\t1\tkg\t9.00\t5\t Drobiowy \nschab\t1\tkg\t28.90\t5\tMięsny\n"
+        "1\n\t\t\t\nJan\nSchab\t2\tkg\t28.90\t5\t\nKura\t1\tkg\t9.00\t5\t Drobiowy \nschab\t1\tkg\t28.90\t5\tMięsny\n"
 
     @Test
     fun `keeps the shops of rows by product name and its occurrence`() {
@@ -25,7 +25,7 @@ class ShopsTest {
         Shops.keep(7, text)
         val joined = Shops.joined(7, listOf(ServiceLine("Kura", 1.0, "kg", 900, 0, "5")))
         assertEquals("Drobiowy", joined.single().shop)
-        Shops.keep(7, "1\n\t\t\nJan\nKura\t1\tkg\t9.00\t5\t\n")
+        Shops.keep(7, "1\n\t\t\t\nJan\nKura\t1\tkg\t9.00\t5\t\n")
         assertEquals("", Shops.joined(7, joined).single().shop)
     }
 

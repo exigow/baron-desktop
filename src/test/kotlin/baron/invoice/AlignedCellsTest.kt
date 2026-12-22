@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AlignedCellsTest {
-    private val text = "1\n\t\t\nJan\n\t\t\t\t\nDo faktur: 7/PROF, 13/PROF"
+    private val text = "1\n\t\t\t\nJan\n\t\t\t\t\nDo faktur: 7/PROF, 13/PROF"
 
     @Test
     fun `finds the words of the notes`() {
@@ -31,7 +31,7 @@ class AlignedCellsTest {
 
     @Test
     fun `colors only the default quantity and price`() {
-        val rows = "1\n\t\t\nJan\n\t\t\t\t\nmycie\t1\tszt\t0,01\t\nmycie\t2\tszt\t5.00\t\n"
+        val rows = "1\n\t\t\t\nJan\n\t\t\t\t\nmycie\t1\tszt\t0,01\t\nmycie\t2\tszt\t5.00\t\n"
         val shown = AlignedCells(
             emptyList(),
             emptyList(),
@@ -44,7 +44,7 @@ class AlignedCellsTest {
 
     @Test
     fun `colors only the vat of the product`() {
-        val rows = "1\n\t\t\nJan\n\t\t\t\t\n" +
+        val rows = "1\n\t\t\t\nJan\n\t\t\t\t\n" +
             "Mycie \t2\tszt\t5.00\t23\nmycie\t2\tszt\t5.00\t8\ninne\t2\tszt\t5.00\t23\n"
         val shown = AlignedCells(
             emptyList(),

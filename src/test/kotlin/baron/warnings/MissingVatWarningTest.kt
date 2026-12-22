@@ -51,7 +51,7 @@ class MissingVatWarningTest {
         )
 
     private fun text(rows: String) =
-        "1/11/2026\n28.11.2026\t28.11.2026\t\nHotel\n$rows\n"
+        "1/11/2026\n28.11.2026\t28.11.2026\t\t\nHotel\n$rows\n"
 
     private fun line(name: String, taxSymbol: String) =
         ServiceLine(name, 1.0, "kg", 1000, 0, taxSymbol)

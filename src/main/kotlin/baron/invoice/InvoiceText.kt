@@ -8,7 +8,7 @@ import java.time.LocalDate
 object InvoiceText {
     val INVOICE_LINES = listOf(
         listOf(InvoiceField.Number),
-        listOf(InvoiceField.IssueDate, InvoiceField.SaleDate, InvoiceField.PaymentDate),
+        listOf(InvoiceField.IssueDate, InvoiceField.SaleDate, InvoiceField.PaymentDate, InvoiceField.PaymentMethod),
         listOf(InvoiceField.Client)
     )
     val FIELD_LINES = INVOICE_LINES.size
@@ -23,8 +23,9 @@ object InvoiceText {
     const val VAT_COLUMN = 4
     const val SHOP_COLUMN = 5
     const val NUMBER_COLUMN = -1
-    const val CLIENT_COLUMN = -5
-    const val NOTES_COLUMN = -6
+    const val PAYMENT_METHOD_COLUMN = -5
+    const val CLIENT_COLUMN = -6
+    const val NOTES_COLUMN = -7
     val HEADER_LINE = 2 * FIELD_LINES
     val NEW_ROW get() = "\t".repeat(SERVICE_COLUMNS.size - 1)
     private val ALL_COLUMNS = ServiceColumn.entries

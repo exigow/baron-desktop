@@ -12,6 +12,7 @@ enum class InvoiceField(
     IssueDate(date = true),
     SaleDate(date = true),
     PaymentDate(date = true),
+    PaymentMethod(optional = true),
     Client,
     Notes;
 
@@ -21,6 +22,7 @@ enum class InvoiceField(
             IssueDate -> strings.message("invoice.field.issue.date")
             SaleDate -> strings.message("invoice.field.sale.date")
             PaymentDate -> strings.message("invoice.field.payment.date")
+            PaymentMethod -> strings.message("invoice.field.payment.method")
             Client -> strings.message("invoice.field.client")
             Notes -> strings.message("invoice.field.notes")
         }
@@ -31,12 +33,17 @@ enum class InvoiceField(
             IssueDate -> inv.date
             SaleDate -> inv.saleDate
             PaymentDate -> inv.paymentDate
+            PaymentMethod -> PaymentMethods.label(inv.paymentMethod)
             Client -> inv.client
             Notes -> inv.notes
         }.let { if (date) editedDate(it) else it }
 
     fun apiValue(cell: String) =
-        if (date) isoDate(cell) else cell
+        when {
+            date -> isoDate(cell)
+            this == PaymentMethod -> PaymentMethods.method(cell)
+            else -> cell
+        }
 
     companion object {
         val EDITED_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.uuuu")

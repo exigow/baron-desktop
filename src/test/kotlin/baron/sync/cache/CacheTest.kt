@@ -56,6 +56,31 @@ class CacheTest {
             }
     }
 
+    @Test
+    fun `fetches everything again into a cache stored before the payment methods`() {
+        Cache.open(file)
+            .use { cache ->
+                cache.writer.upsert(listOf(invoice(1, "2026-11-02")))
+                cache.meta.setLastSync("2026-11-28")
+                cache.meta.setLastClientSync("2026-11-28")
+            }
+        DriverManager.getConnection("jdbc:sqlite:$file")
+            .use { db -> db.createStatement().use { it.executeUpdate("PRAGMA user_version = 1") } }
+        repeat(2) {
+            Cache.open(file)
+                .use { cache ->
+                    assertEquals(listOf(1L), cache.contents().invoices.map { it.id })
+                    assertNull(cache.meta.lastSync())
+                    assertEquals("2026-11-28", cache.meta.lastClientSync())
+                }
+        }
+        Cache.open(file)
+            .use { cache ->
+                cache.meta.setLastSync("2026-11-29")
+            }
+        assertEquals("2026-11-29", Cache.open(file).use { it.meta.lastSync() })
+    }
+
     private fun invoice(id: Long, date: String) =
         InfaktApi.JSON.decodeFromString<InfaktInvoice>("""{"id":$id,"invoice_date":"$date"}""")
 

@@ -4,9 +4,11 @@ import baron.client.ClientRow
 import baron.completion.lookup.LookupElement
 import baron.invoice.InvoiceRow
 import baron.invoice.InvoiceText.CLIENT_COLUMN
+import baron.invoice.InvoiceText.PAYMENT_METHOD_COLUMN
 import baron.invoice.InvoiceText.SERVICE_COLUMNS
 import baron.invoice.InvoiceText.SHOP_COLUMN
 import baron.invoice.InvoiceText.VAT_COLUMN
+import baron.invoice.PaymentMethods
 import baron.invoice.service.ServiceLine
 import baron.invoice.service.VatRates
 import baron.util.PolishOrder
@@ -42,7 +44,8 @@ object ColumnLookups {
             .entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy(PolishOrder) { it.key })
             .map { LookupElement(it.key, target = lastUsed[it.key]) }
-        return saved + (VAT_COLUMN to rates) + (SHOP_COLUMN to shops) + (CLIENT_COLUMN to clients(invoices, clients))
+        return saved + (VAT_COLUMN to rates) + (SHOP_COLUMN to shops) + (CLIENT_COLUMN to clients(invoices, clients)) +
+            (PAYMENT_METHOD_COLUMN to PaymentMethods.lookups(invoices))
     }
 
     fun withShops(lookups: Map<Int, List<LookupElement>>, typed: List<String>): Map<Int, List<LookupElement>> {

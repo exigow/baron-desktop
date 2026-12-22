@@ -6,6 +6,7 @@ import baron.edits.Edit
 import baron.invoice.ClientReference
 import baron.invoice.InvoiceRow
 import baron.sync.SyncCommit.invoiceRequest
+import baron.sync.error.UnknownPaymentMethodError
 import baron.sync.error.UnknownTaxRateError
 import baron.sync.error.UnresolvedClientError
 import kotlin.test.Test
@@ -59,11 +60,35 @@ class SyncCommitTest {
     @Test
     fun `does not send the shop of a service`() {
         val saved = invoice.copy(id = 7)
-        val base = "\n28.11.2026\t28.11.2026\t\nHotel\nSchab\t3\tkg\t28.90\t5\t\n"
+        val base = "\n28.11.2026\t28.11.2026\t\t\nHotel\nSchab\t3\tkg\t28.90\t5\t\n"
         val request = invoiceRequest(saved, Edit(base.replace("5\t\n", "5\tMięsny\n"), base), clients)
         assertNull(request.services)
     }
 
-    private fun edit(client: String, id: Long, service: String = "Schab\t3\tkg\t28.90\t5") =
-        Edit("\n28.11.2026\t28.11.2026\t\n$client\n$service\n", "", ClientBinding(id, client))
+    @Test
+    fun `sends the payment method as inFakt names it`() {
+        assertEquals("cash", invoiceRequest(invoice, edit("Hotel", 5, method = "Gotówka"), clients).paymentMethod)
+    }
+
+    @Test
+    fun `does not send an invoice with a payment method that inFakt does not offer`() {
+        val sent = invoiceRequest(invoice, edit("Hotel", 5, method = "przelew"), clients)
+        assertEquals("transfer", sent.paymentMethod)
+        val error = assertFailsWith<UnknownPaymentMethodError> {
+            invoiceRequest(invoice, edit("Hotel", 5, method = "Gotuwka"), clients)
+        }
+        assertEquals("Gotuwka", error.method)
+        val saved = invoice.copy(id = 7, paymentMethod = "blik")
+        assertEquals("blik", invoiceRequest(saved, edit("Hotel", 5, method = "blik"), clients).paymentMethod)
+    }
+
+    @Test
+    fun `leaves the payment method to inFakt when none is chosen`() {
+        assertNull(invoiceRequest(invoice, edit("Hotel", 5), clients).paymentMethod)
+    }
+
+    private fun edit(
+        client: String, id: Long, service: String = "Schab\t3\tkg\t28.90\t5", method: String = ""
+    ) =
+        Edit("\n28.11.2026\t28.11.2026\t\t$method\n$client\n$service\n", "", ClientBinding(id, client))
 }

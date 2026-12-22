@@ -48,6 +48,7 @@ import baron.editor.EditorText.typedChar
 import baron.editor.EditorTextField
 import baron.editor.LineEditor
 import baron.editor.SelectionSteps
+import baron.editor.ShownText.Companion.CELL_GAP
 import baron.editor.editorTextStyle
 import baron.editor.fields.FieldLabels.drawLabels
 import baron.editor.fields.FieldsValue
@@ -73,6 +74,7 @@ import baron.invoice.InvoiceText.HEADER_LINE
 import baron.invoice.InvoiceText.INVOICE_LINES
 import baron.invoice.InvoiceText.NEW_ROW
 import baron.invoice.InvoiceText.NOTES_COLUMN
+import baron.invoice.InvoiceText.PAYMENT_METHOD_COLUMN
 import baron.invoice.InvoiceText.PRICE_COLUMN
 import baron.invoice.InvoiceText.SERVICE_COLUMNS
 import baron.invoice.InvoiceText.SHOP_COLUMN
@@ -277,10 +279,8 @@ fun InvoiceDetails(
     fun moveTo(next: TextFieldValue) {
         value = next
         val at = next.selection.start
-        if (next.selection.collapsed && columnAt(next.text, at) in completedColumns) completion.open(
-            at,
-            explicit = true
-        )
+        val offered = completedColumns - PAYMENT_METHOD_COLUMN
+        if (next.selection.collapsed && columnAt(next.text, at) in offered) completion.open(at, explicit = true)
         else completion.close()
     }
 
@@ -488,11 +488,15 @@ fun InvoiceDetails(
                 Box {
                     text()
                     val lines = layout
-                    val row = shownLine(
-                        value.text.take(caretCell.start)
-                            .count { c -> c == '\n' })
+                    val caretRow = value.text.take(caretCell.start)
+                        .count { c -> c == '\n' }
+                    val row = shownLine(caretRow)
                     if (offered.isNotEmpty() && lines != null && row < lines.lineCount) {
-                        val chars = if (caretColumn < 0) 1
+                        val field = (lineStarts[caretRow] until caretCell.start).count { at -> value.text[at] == '\t' }
+                        val chars = if (caretColumn < 0) fieldWidths.getOrNull(caretRow)
+                            .orEmpty()
+                            .take(field)
+                            .sumOf { w -> w + CELL_GAP } + 1
                         else widths.take(caretColumn)
                             .sumOf { w -> w + 2 } + 1
                         val x = chars * charWidth - with(

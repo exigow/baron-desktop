@@ -33,6 +33,7 @@ object InfaktRows {
             saleDate = invoice.saleDate,
             status = invoice.status.orEmpty(),
             paymentDate = invoice.paymentDate,
+            paymentMethod = invoice.paymentMethod,
             net = invoice.netPrice,
             tax = invoice.taxPrice,
             gross = invoice.grossPrice,

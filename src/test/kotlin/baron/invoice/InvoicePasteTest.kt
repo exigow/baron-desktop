@@ -128,7 +128,7 @@ class InvoicePasteTest {
     }
 
     private fun invoice(rows: String): String =
-        "1\n01.06.2026\t01.06.2026\t\nJan\n$rows\n"
+        "1\n01.06.2026\t01.06.2026\t\t\nJan\n$rows\n"
 
     private fun paste(text: String, at: Int, clipboard: String): TextFieldValue {
         val after = TextFieldValue(text.replaceRange(at, at, clipboard), TextRange(at + clipboard.length))

@@ -110,7 +110,9 @@ fun InvoiceEditor(
     val strings = LocalStrings.current
     val byId = remember(invoices) { invoices.associateBy { it.id } }
     val savedSuggestions =
-        remember(invoices, products, knownClients) { ColumnLookups.of(invoices, products, knownClients) }
+        remember(invoices, products, knownClients, strings) {
+            ColumnLookups.of(invoices, products, knownClients)
+        }
     val typedShops by remember(edits) {
         derivedStateOf {
             edits.all().values.flatMap { Shops.shopsOf(it.text).values.flatten() }

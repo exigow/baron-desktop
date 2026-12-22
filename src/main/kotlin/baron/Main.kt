@@ -105,6 +105,8 @@ import baron.invoice.InvoiceText.issueDateOf
 import baron.invoice.InvoiceText.money
 import baron.invoice.InvoiceText.numberOf
 import baron.invoice.InvoiceText.quantity
+import baron.invoice.PaymentMethodMigration.withPaymentMethod
+import baron.invoice.PaymentMethods
 import baron.invoice.PaymentTerm
 import baron.invoice.ShoppingList
 import baron.invoice.ShoppingListXlsx
@@ -555,7 +557,7 @@ fun App(
     }
     val edits = remember {
         InvoiceEdits(invoices.mapNotNull { inv ->
-            settings.workspace.invoiceEdits[inv.id]?.let { migrated(it, inv) }
+            settings.workspace.invoiceEdits[inv.id]?.let { migrated(withPaymentMethod(it, inv), inv) }
                 ?.takeIf { it.text != detailsText(inv) }
                 ?.let { inv.id to it }
         }
@@ -722,7 +724,7 @@ fun App(
         }
     }
     LaunchedEffect(edits, invoices) { edits.settle(invoices) }
-    LaunchedEffect(edits, Shops.enabled) { edits.reshape(); edits.settle(invoices) }
+    LaunchedEffect(edits, Shops.enabled, PaymentMethods.language) { edits.reshape(); edits.settle(invoices) }
     var saving by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<Confirmation?>(null) }
     var collectivePeriod by remember { mutableStateOf<ClosedRange<LocalDate>?>(null) }

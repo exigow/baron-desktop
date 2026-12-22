@@ -12,6 +12,9 @@ object SyncFailure {
             is NoApiKeyError -> message("api.error.no.key")
             is InfaktApiError -> if (e.rejectsKey) message("api.error.key.rejected") else prompts.apiFailed(e.status)
             is UnresolvedClientError -> prompts.sendUnresolvedClient(title(e.invoice, e.number))
+            is UnknownPaymentMethodError ->
+                message("send.unknown.payment.method", "number" to title(e.invoice, e.number), "method" to e.method)
+
             is UnknownTaxRateError -> prompts.sendUnknownTaxRate(title(e.invoice, e.number), e.service)
             is RejectedInvoiceError -> prompts.sendRejected(title(e.invoice, e.number), e.reasons.joinToString(" "))
             is RejectedRowError -> prompts.sendRejectedRow(e.name, e.reasons.joinToString(" "))

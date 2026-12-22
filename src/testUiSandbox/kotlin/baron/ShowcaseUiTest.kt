@@ -135,7 +135,7 @@ class ShowcaseUiTest : BaseUiTest() {
         const val CLIENT = "Bar Mleczny Jutrzenka"
         const val TAX_CODE = "5842731965"
         const val PRODUCT = "Sandacz filet"
-        const val CLIENT_CELL = 4
+        const val CLIENT_CELL = 5
         val INVOICE_TAB = Language.Polish.strings.titles.newInvoiceNumber(1)
     }
 }
