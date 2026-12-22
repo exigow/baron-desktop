@@ -14,4 +14,14 @@ object Goods {
             if (unit == null) good else good.copy(name = "${good.name} ($unit)")
         }
     }
+
+    // important detail: a chart has a color for only so many goods, the ones bought most often say the most
+    fun mostBought(targets: List<PriceTarget>, goods: List<Good>, limit: Int): List<PriceTarget> {
+        if (targets.size <= limit) return targets
+        val purchases = goods.associate { it.product to it.purchases }
+        val kept = targets.sortedByDescending { purchases[it.product] ?: 0 }
+            .take(limit)
+            .toSet()
+        return targets.filter { it in kept }
+    }
 }

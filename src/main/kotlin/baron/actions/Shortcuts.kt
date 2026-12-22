@@ -38,6 +38,10 @@ object Shortcuts {
         event.type == KeyEventType.KeyDown && event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed &&
             event.key == Key.C
 
+    fun isSelectAll(event: ComposeKeyEvent) =
+        event.type == KeyEventType.KeyDown && event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed &&
+            event.key == Key.A
+
     fun isDuplicate(event: ComposeKeyEvent) =
         event.type == KeyEventType.KeyDown && event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed &&
             event.key == Key.D

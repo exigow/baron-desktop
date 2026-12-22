@@ -51,6 +51,21 @@ class FileNodeTest {
         )
     }
 
+    @Test
+    fun `finds the matching rows of the open folders only`() {
+        val makro = CostProduct("1", "index:1", "kg", "PLN")
+        val farm = CostProduct("2", "index:1", "kg", "PLN")
+        val wings = makro.copy(code = "index:2")
+        val goods = listOf(Good(makro, "Filet z kurczaka", 2), Good(wings, "Skrzydełka", 1), Good(farm, "Filet", 1))
+        val nodes = goodNodes(goods, emptyMap())
+        val fillets = { item: TreeItem -> item is TreeItem.GoodLeaf && item.good.name.startsWith("Filet") }
+        assertEquals(
+            listOf<Any>(makro, farm),
+            FileNodes.matchingRows(nodes, setOf(SellerFolder("1"), SellerFolder("2")), fillets)
+        )
+        assertEquals(listOf<Any>(makro), FileNodes.matchingRows(nodes, setOf(SellerFolder("1")), fillets))
+    }
+
     private fun cost(uuid: String, date: String, seller: String) =
         CostRow(uuid, "FV $uuid", date, seller, "", "", "infakt")
 }

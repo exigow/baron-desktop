@@ -12,6 +12,7 @@ class ChartMark(
     val color: Color,
     val place: Any,
     val level: Float,
+    val shape: SeriesMark? = null,
     val sources: () -> List<ChartSource>
 ) {
     companion object {
@@ -23,9 +24,10 @@ class ChartMark(
             color: Color,
             place: Any,
             level: Float = area.center.y,
+            shape: SeriesMark? = null,
             sources: () -> List<ChartSource>
         ): ChartMark =
-            ChartMark(area, text(value), color, place, level, sources)
+            ChartMark(area, text(value), color, place, level, shape, sources)
 
         private fun text(value: BigDecimal): String {
             val rounded = value.setScale(MONEY_SCALE, RoundingMode.HALF_UP)

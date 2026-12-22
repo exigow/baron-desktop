@@ -1,5 +1,6 @@
 package baron.statistics
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
@@ -45,6 +47,7 @@ fun PriceStatistics(
     loading: Boolean,
     loaded: Int,
     pending: Int,
+    selected: Int,
     resumesAt: Instant?,
     until: YearMonth,
     focusRequester: FocusRequester,
@@ -63,6 +66,14 @@ fun PriceStatistics(
             Text(
                 PriceFacts.partial(loaded, pending, resumesAt, now, strings),
                 Modifier.testTag("statistics.prices.partial"),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (selected > SeriesMark.LIMIT) DefaultInformationBanner(Modifier.fillMaxWidth(), icon = null) {
+            Text(
+                strings.message("statistics.prices.limit", "shown" to SeriesMark.LIMIT, "all" to selected),
+                Modifier.testTag("statistics.prices.limit"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -95,10 +106,11 @@ fun PriceStatistics(
                 ) {
                     prices.forEachIndexed { index, series ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier.size(10.dp)
-                                    .background(SeriesColors.of(index, JewelTheme.isDark), RoundedCornerShape(2.dp))
-                            )
+                            val color = SeriesMark.color(index, JewelTheme.isDark)
+                            Canvas(Modifier.size(10.dp)) {
+                                SeriesMark.of(index)
+                                    .drawInside(this, color, size.toRect())
+                            }
                             Spacer(Modifier.width(6.dp))
                             Text(series.target.name)
                             sellers[series.target.product.seller]?.let { seller ->

@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.KeyInjectionScope
@@ -36,11 +37,14 @@ import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.IntSize
+import baron.cost.CostRow
+import baron.cost.sync.CostCache
 import baron.infakt.InfaktApi
 import baron.infakt.InfaktKeys.clearApiKey
 import baron.infakt.InfaktKeys.keyStore
 import baron.infakt.keystore.MemoryKeyStore
 import baron.infakt.model.InfaktClient
+import baron.infakt.model.InfaktCost
 import baron.infakt.model.InfaktInvoice
 import baron.infakt.model.InfaktProduct
 import baron.language.Language
@@ -67,6 +71,7 @@ import org.junit.Rule
 import org.junit.rules.TestName
 import org.slf4j.LoggerFactory
 import java.awt.datatransfer.StringSelection
+import java.awt.event.KeyEvent
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -376,6 +381,57 @@ abstract class BaseUiTest {
         return onAllNodes(hasText(text)).fetchSemanticsNodes().size
     }
 
+    protected fun buysGoods(seller: String, taxCode: String, date: String, vararg goods: String) {
+        val lines = goods.mapIndexed { at, name ->
+            "<ns0:FaWiersz><ns0:P_7>$name</ns0:P_7><ns0:Indeks>${at + 1}</ns0:Indeks><ns0:P_8A>kg</ns0:P_8A>" +
+                "<ns0:P_8B>2</ns0:P_8B><ns0:P_9A>20.00</ns0:P_9A><ns0:P_11>40.00</ns0:P_11><ns0:P_12>5</ns0:P_12>" +
+                "</ns0:FaWiersz>"
+        }
+        val xml = "<ns0:Faktura xmlns:ns0=\"http://crd.gov.pl/wzor/2025/06/25/13775/\"><ns0:Naglowek/><ns0:Fa>" +
+            "<ns0:P_2>FV $seller</ns0:P_2><ns0:RodzajFaktury>VAT</ns0:RodzajFaktury>${lines.joinToString("")}" +
+            "</ns0:Fa></ns0:Faktura>"
+        val cost = InfaktCost(
+            taxCode, "FV $seller", issueDate = date, sellerName = seller, sellerTaxCode = taxCode,
+            source = CostRow.KSEF
+        )
+        CostCache.open(costsFile)
+            .use { cache ->
+                cache.upsert(listOf(cost))
+                cache.items.link(cost.uuid, "KSEF-$taxCode")
+                cache.items.store(cost.uuid, xml)
+            }
+    }
+
+    protected fun ComposeUiTest.clickRow(window: ToolWindow, text: String) {
+        val row = hasText(text) and hasAnyAncestor(hasTestTag("toolWindow.${window.name}"))
+        await(row)
+        click(onNode(row))
+    }
+
+    protected fun ComposeUiTest.shownRows(window: ToolWindow, text: String): Int {
+        waitForIdle()
+        return onAllNodes(hasText(text) and hasAnyAncestor(hasTestTag("toolWindow.${window.name}")))
+            .fetchSemanticsNodes().size
+    }
+
+    protected fun ComposeUiTest.filterRows(text: String) =
+        text.forEach { char ->
+            root().performKeyInput { pressKey(Key(KeyEvent.getExtendedKeyCodeForChar(char.code))) }
+            waitForIdle()
+            record(TYPE_FRAMES)
+        }
+
+    protected fun ComposeUiTest.selectAllRows() =
+        key(root()) { withKeyDown(Key.CtrlLeft) { pressKey(Key.A) } }
+
+    protected fun ComposeUiTest.openSelectedRows() =
+        key(root()) { pressKey(Key.Enter) }
+
+    protected fun ComposeUiTest.chartLegend(): List<String> {
+        await(hasTestTag("statistics.legend"))
+        return texts(hasAnyAncestor(hasTestTag("statistics.legend")))
+    }
+
     protected fun ComposeUiTest.unsavedInvoices(): Int {
         waitForIdle()
         return (settings.workspace.invoiceEdits.keys + settings.workspace.newInvoices.map { it.id }).distinct().size
@@ -395,7 +451,7 @@ abstract class BaseUiTest {
                             cacheFile,
                             CacheContents(emptyList(), emptyList(), emptyList()),
                             costsFile,
-                            emptyList(),
+                            CostCache.open(costsFile).use { it.costs() },
                             settings,
                             scope,
                             latestRelease = { latestRelease },
@@ -419,6 +475,11 @@ abstract class BaseUiTest {
                 LOG.info("Recording saved to file://{}", file.absolutePath)
             }
         }
+
+    private fun ComposeUiTest.texts(matcher: SemanticsMatcher): List<String> =
+        onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes()
+            .flatMap { it.config.getOrElse(SemanticsProperties.Text) { emptyList() } }
+            .map { it.text }
 
     private fun ComposeUiTest.hold() {
         waitForIdle()

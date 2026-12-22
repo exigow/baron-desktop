@@ -225,12 +225,9 @@ fun MonthChart(
                 )
                 drawRoundRect(tooltip.colors.background, at, box, corner)
                 drawRoundRect(tooltip.colors.border, at, box, corner, style = Stroke(1.dp.toPx()))
-                drawRoundRect(
-                    row.color,
-                    Offset(at.x + inset, at.y + (height - swatch) / 2),
-                    Size(swatch, swatch),
-                    CornerRadius(2.dp.toPx())
-                )
+                val sample = Rect(Offset(at.x + inset, at.y + (height - swatch) / 2), Size(swatch, swatch))
+                if (row.shape == null) drawRoundRect(row.color, sample.topLeft, sample.size, CornerRadius(2.dp.toPx()))
+                else row.shape.drawInside(this, row.color, sample)
                 drawText(labels[i], topLeft = Offset(at.x + 2 * inset + swatch, at.y + inset / 2))
             }
         }

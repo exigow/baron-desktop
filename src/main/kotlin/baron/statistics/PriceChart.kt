@@ -60,16 +60,17 @@ fun PriceChart(
             ?.let { drawLine(contrast, Offset(it, frame.top), Offset(it, frame.bottom), border) }
         points.indices.groupBy { points[it].first }
             .forEach { (index, own) ->
-                val line = SeriesColors.of(index, dark)
+                val line = SeriesMark.color(index, dark)
                 own.zipWithNext()
                     .forEach { (from, to) -> drawLine(line, places[from], places[to], radius / 2) }
             }
         points.mapIndexed { i, (index, point) ->
-            val color = SeriesColors.of(index, dark)
-            drawCircle(color, radius, places[i])
-            if (marked == point.day) drawCircle(contrast, radius + border / 2, places[i], style = Stroke(border))
+            val color = SeriesMark.color(index, dark)
+            val mark = SeriesMark.of(index)
+            mark.draw(this, color, radius, places[i])
+            if (marked == point.day) mark.draw(this, contrast, radius + border / 2, places[i], Stroke(border))
             val area = Rect(places[i], 2 * radius)
-            ChartMark.of(area, point.price, color, point.day) { sources(point) }
+            ChartMark.of(area, point.price, color, point.day, shape = mark) { sources(point) }
         }
     }
 }

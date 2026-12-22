@@ -52,6 +52,12 @@ object FileNodes {
             }
         }
 
+    fun matchingRows(nodes: List<FileNode>, open: Set<Any>, matches: (TreeItem) -> Boolean): List<Any> =
+        nodes.flatMap { node ->
+            val inside = if (node.id in open) matchingRows(node.children.orEmpty(), open, matches) else emptyList()
+            if (matches(node.item)) listOf(node.id) + inside else inside
+        }
+
     fun matchingFolders(nodes: List<FileNode>, matches: (TreeItem) -> Boolean): List<Any> =
         nodes.flatMap { node ->
             val children = node.children ?: return@flatMap emptyList()

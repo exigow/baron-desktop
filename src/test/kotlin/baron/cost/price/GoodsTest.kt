@@ -39,6 +39,16 @@ class GoodsTest {
         assertEquals(listOf("Filet (kg)", "Filet (szt)", "Filet"), Goods.of(purchases).map { it.name })
     }
 
+    @Test
+    fun `keeps the most bought goods in their order when there are too many to chart`() {
+        val goods = listOf(1, 5, 3, 4).mapIndexed { at, purchases ->
+            Good(fillet.copy(code = "index:$at"), "Filet $at", purchases)
+        }
+        val targets = goods.map { it.target }
+        assertEquals(targets, Goods.mostBought(targets, goods, limit = 4))
+        assertEquals(listOf("Filet 1", "Filet 3"), Goods.mostBought(targets, goods, limit = 2).map { it.name })
+    }
+
     private fun purchase(product: CostProduct, date: String, name: String) =
         Purchase(product, date, BigDecimal.ONE, BigDecimal.TEN, name)
 }

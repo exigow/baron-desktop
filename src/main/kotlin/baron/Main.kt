@@ -160,7 +160,7 @@ import baron.statistics.IncomeSeries.Companion.seriesGroups
 import baron.statistics.ChartSource
 import baron.statistics.IncomeStatistics
 import baron.statistics.PriceStatistics
-import baron.statistics.SeriesColors
+import baron.statistics.SeriesMark
 import baron.statistics.StatisticsTabs
 import baron.sync.Drafts
 import baron.sync.InvoiceCommit
@@ -609,11 +609,13 @@ fun App(
     val statisticsGroups = remember(statisticsTabs.active) {
         statisticsTabs.active?.let(::seriesGroups)
     }
-    val priceTargets = statisticsTabs.active?.filterIsInstance<PriceTarget>()
-        ?.takeIf { it.isNotEmpty() }
-        ?.take(SeriesColors.SIZE)
     val purchases by produceState<List<Purchase>?>(null, costs.costs) { value = costs.purchases() }
     val goods = remember(purchases) { purchases?.let(Goods::of) }
+    val selectedPrices = statisticsTabs.active?.filterIsInstance<PriceTarget>()
+        ?.takeIf { it.isNotEmpty() }
+    val priceTargets = remember(selectedPrices, goods) {
+        selectedPrices?.let { Goods.mostBought(it, goods.orEmpty(), SeriesMark.LIMIT) }
+    }
     val sellerNames = remember(costs.costs) {
         costs.costs.asReversed()
             .associate { it.sellerTaxCode.trim() to ClientName.stem(it.seller) }
@@ -1580,6 +1582,7 @@ fun App(
                                     loading = purchases == null,
                                     costs.costs.count { it.loaded },
                                     costs.costs.count { it.pending },
+                                    selected = selectedPrices.orEmpty().size,
                                     costs.itemsPausedUntil,
                                     YearMonth.now(),
                                     focus.statistics,

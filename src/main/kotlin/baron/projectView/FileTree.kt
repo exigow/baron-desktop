@@ -1,5 +1,6 @@
 package baron.projectView
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import baron.actions.Shortcuts.isFind
+import baron.actions.Shortcuts.isSelectAll
 import baron.actions.menu.ShortcutContextMenuArea
 import baron.client.ClientIcon
 import baron.client.ClientName
@@ -78,6 +80,7 @@ import baron.projectView.model.FileNode
 import baron.projectView.model.FileNodes.folderRows
 import baron.projectView.model.FileNodes.matchingFolders
 import baron.projectView.model.FileNodes.matchingNodes
+import baron.projectView.model.FileNodes.matchingRows
 import baron.projectView.model.FileNodes.parentRows
 import baron.projectView.model.FileNodes.tree
 import baron.projectView.model.FileNodes.treeRows
@@ -390,7 +393,10 @@ fun FileTree(
         }
     }
     val content = @Composable {
-        SpeedSearchArea(Modifier.fillMaxSize(), matcherBuilder = ::searchMatcher) {
+        // important detail: the filter outlives a click on a row, or the rows it found could not be selected together
+        SpeedSearchArea(Modifier.fillMaxSize(), matcherBuilder = ::searchMatcher, dismissOnLoseFocus = false) {
+            val treeFocused by interactionSource.collectIsFocusedAsState()
+            LaunchedEffect(treeFocused) { if (!treeFocused) speedSearchState.hideSearch() }
             val matcher = speedSearchState.currentMatcher
             val query = speedSearchState.searchText
             val matches = { item: TreeItem -> matcher.matches(text(item)) is SpeedSearchMatcher.MatchResult.Match }
@@ -436,6 +442,14 @@ fun FileTree(
                                 .onPreviewKeyEvent {
                                     if (isFind(it)) {
                                         this@SpeedSearchArea.speedSearchState.isVisible = true
+                                        return@onPreviewKeyEvent true
+                                    }
+                                    // important detail: Jewel ignores Select All while the filter is shown
+                                    if (isSelectAll(it) && this@SpeedSearchArea.speedSearchState.isVisible) {
+                                        treeState.selectedKeys =
+                                            if (query.isEmpty()) visible.toSet()
+                                            else matchingRows(shown, treeState.openNodes, matches).toSet()
+                                        onSelect(treeState.selectedKeys)
                                         return@onPreviewKeyEvent true
                                     }
                                     val enter = it.key == Key.Enter || it.key == Key.NumPadEnter
