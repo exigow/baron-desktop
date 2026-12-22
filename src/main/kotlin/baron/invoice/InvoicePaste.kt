@@ -14,6 +14,8 @@ object InvoicePaste {
     private val SEPARATORS = Regex("[\\t\\r\\n]+")
 
     fun pasted(before: TextFieldValue, after: TextFieldValue, units: List<String> = emptyList()): TextFieldValue? {
+        // important detail: a selection collapsing to its end looks like pasting the selected text over itself
+        if (after.text == before.text) return null
         val start = before.selection.min
         val end = after.selection.end
         val head = before.text.take(start)

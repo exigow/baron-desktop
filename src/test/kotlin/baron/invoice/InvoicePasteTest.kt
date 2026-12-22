@@ -103,6 +103,15 @@ class InvoicePasteTest {
     }
 
     @Test
+    fun `leaves the text alone when a selection collapses to its end`() {
+        val text = invoice("$SCHAB\n$KURA")
+        val all = TextFieldValue(text, TextRange(0, text.length))
+        assertNull(pasted(all, all.copy(selection = TextRange(text.length))))
+        val rows = TextFieldValue(text, TextRange(text.indexOf(SCHAB), text.indexOf(KURA) + 4))
+        assertNull(pasted(rows, rows.copy(selection = TextRange(rows.selection.end))))
+    }
+
+    @Test
     fun `adds rows after the last row when the caret is outside the table`() {
         val before = invoice(SCHAB)
         assertEquals(invoice("$SCHAB\n$KURA"), withRows(before, 0, listOf(KURA)).text)
