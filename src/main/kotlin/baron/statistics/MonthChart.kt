@@ -190,16 +190,18 @@ fun MonthChart(
             }
             val mark = marked?.let(marks.drawn::getOrNull) ?: return@Canvas
             val corner = CornerRadius(4.dp.toPx())
-            // important detail: the exact place of the mark, over the month names and never past either end
+            // important detail: the exact place of the mark, over the month names and never past either end,
+            // important detail: as large as the values it dates, so it grows up from the bottom edge
             placeLabel(mark.place)?.takeIf { mark.area.center.x in left..size.width }
-                ?.let { measurer.measure(it, axisStyle.copy(color = tooltip.colors.content)) }
+                ?.let { measurer.measure(it, tooltipStyle) }
                 ?.let { label ->
-                    val box = Size(label.size.width + 2 * gap, lineHeight + gap - 1)
+                    val box = Size(label.size.width + 2 * gap, label.size.height + gap - 1)
                     val start = mark.area.center.x - box.width / 2
-                    val at = crisp(Rect(Offset(max(left, min(start, size.width - box.width)), bottom + 1), box))
+                    val from = Offset(max(left, min(start, size.width - box.width)), size.height - box.height)
+                    val at = crisp(Rect(from, box))
                     drawRoundRect(tooltip.colors.background, at.topLeft, at.size, corner)
                     drawRoundRect(tooltip.colors.border, at.topLeft, at.size, corner, style = Stroke(1.dp.toPx()))
-                    drawText(label, topLeft = Offset(at.left + gap, bottom + gap / 2))
+                    drawText(label, topLeft = Offset(at.left + gap, at.top + (at.height - label.size.height) / 2))
                 }
             val rows = marks.drawn.filter { it.place == mark.place }
                 .sortedBy { it.level }
